@@ -2,7 +2,7 @@ import anvil.server
 from anvil import *
 
 from ._anvil_designer import PlaybookFormTemplate
-from ... import state
+from ... import state, subscription
 
 
 class PlaybookForm(PlaybookFormTemplate):
@@ -57,5 +57,7 @@ class PlaybookForm(PlaybookFormTemplate):
             self.save_button.enabled = True
         if not r.get("ok"):
             self.message.text, self.message.visible = r.get("error") or "That didn't work.", True
+            if r.get("locked"):   # paid plan: new playbooks and new webhooks (server Alerts.save_playbook)
+                subscription.offer(r.get("feature"))
             return
         self.raise_event("x-close-alert", value=True)

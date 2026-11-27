@@ -11,8 +11,10 @@ import anvil.tables.query as q
 
 from . import common as C
 from . import Probe, Monitor, Incidents, Alerts, DemoData
+from . import Subscriptions
 
 MAX_SITES = 50
+FREE_SITES = 5   # paid plan (Subscriptions) above this; only adding is checked, existing sites keep running
 MAX_TAGS = 6
 
 
@@ -295,6 +297,8 @@ def add_site(data):
         return C.fail("You're watching %d sites already, the most for now." % MAX_SITES)
     if any(s["url"] == fields["url"] for s in mine):
         return C.fail("You're already watching that address.")
+    if len(mine) >= FREE_SITES and not Subscriptions.active(me):
+        return dict(C.fail(Subscriptions.LOCKED_MESSAGE), locked=True, feature="More than %d sites" % FREE_SITES)
     if C.rate_limited("add_site", 30, 3600):
         return C.fail("That's a lot of new sites in one hour. Try again a bit later.")
     confirm = fields.pop("confirm_checks")

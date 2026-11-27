@@ -9,6 +9,7 @@ from anvil.tables import app_tables
 
 from . import common as C
 from . import DemoData
+from . import Subscriptions
 
 RESERVED = {"admin", "api", "app", "status", "vitalrpa", "login", "signup", "help", "support", "www", "demo", "test"}
 STATE = {"up": "operational", "slow": "degraded", "retrying": "operational", "down": "outage", "paused": "maintenance", "pending": "operational"}
@@ -59,7 +60,9 @@ def get_status_page(slug):
     overall = "outage" if "outage" in states else "degraded" if "degraded" in states else "maintenance" if "maintenance" in states else "operational"
     return C.ok(page={"title": page["title"], "intro": page["intro"] or "", "slug": page["slug"], "public": bool(page["public"]),
                       "overall": overall, "sites": rows, "incidents": incs[:20], "updated": C.iso(C.now()),
-                      "mine": me is not None and page["owner"] == me, "demo": bool(page["is_demo"])})
+                      "mine": me is not None and page["owner"] == me, "demo": bool(page["is_demo"]),
+                      # white-label: paying owners' pages drop the "checked by VitalRPA" line (always shown while the gate is off)
+                      "badge": not (Subscriptions.gate_on() and page["owner"] is not None and Subscriptions.active(page["owner"]))})
 
 
 @anvil.server.callable(require_user=True)

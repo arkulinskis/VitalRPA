@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import BotsTemplate
-from ... import state
+from ... import state, subscription
 from ...Dialogs.AddSite import add_site
 from ...Dialogs.PlaybookForm import PlaybookForm
 from ...Dialogs.HeartbeatForm import HeartbeatForm
@@ -49,6 +49,8 @@ class Bots(BotsTemplate):
 
     @handle("new_pb_button", "click")
     def new_pb_button_click(self, **event_args):
+        if not subscription.gate("Playbooks"):   # paid plan; existing playbooks stay editable
+            return
         self._edit_playbook(None)
 
     @handle("new_hb_button", "click")

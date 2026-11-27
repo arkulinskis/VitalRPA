@@ -130,6 +130,8 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
   (`python -I APP_MAKER/tools/loaders.py apply vitalrpa <preset>`), `LEGAL_THEME` in startup.py.
 - **Icon:** edit theme/assets/icon.svg, `python -I tools/make_icons.py`, then `python tools/assets.py`.
 
+- **Gate a new paid feature** (branch `payments`): server `from . import Subscriptions`, then `if not Subscriptions.active(me): return dict(C.fail(Subscriptions.LOCKED_MESSAGE), locked=True, feature="Name")`; dialogs call `subscription.offer(r["feature"])` on `locked` (state.call does it by itself); buttons can start with `if not subscription.gate("Name"): return`. Add it to PAID in `subscriptions_config.py`. Gate off = no change.
+
 ## Features added 2026-11-20 (improvement round)
 
 - **Free check-up** `#checkup/<host>`: public callables `checkup_http(address, fresh)` then `checkup_tls(run_id)` (two

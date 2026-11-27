@@ -17,6 +17,7 @@ import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
+from . import Subscriptions
 
 TRIGGERS = [
     ("down", "A site goes down"),
@@ -214,6 +215,14 @@ def save_playbook(data):
     if err:
         return C.fail(err)
     fields: dict = dict(name=name, trigger=trigger, site=site, actions=actions, enabled=data.get("enabled") is not False)
+    # Paid plan: new playbooks, and webhooks that a playbook didn't have before. Existing playbooks (incl. the two
+    # default email ones) keep running and stay editable.
+    payer = pb["owner"] if pb is not None and pb["owner"] is not None else me
+    old_hooks = set(a.get("url") for a in ((pb["actions"] if pb is not None else None) or []) if isinstance(a, dict) and a.get("type") == "webhook")
+    new_hooks = set(a["url"] for a in actions if a["type"] == "webhook") - old_hooks
+    paid_change = (pb is None or bool(new_hooks)) and not (pb is not None and pb["is_demo"])
+    if paid_change and not Subscriptions.active(payer) and not C.is_admin(me):
+        return dict(C.fail(Subscriptions.LOCKED_MESSAGE), locked=True, feature="Webhooks" if pb is not None else "Playbooks")
     if pb is None:
         if len(app_tables.playbooks.search(owner=me)) >= MAX_PLAYBOOKS:
             return C.fail("You have %d playbooks already. Remove one first." % MAX_PLAYBOOKS)

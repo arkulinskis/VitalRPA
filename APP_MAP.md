@@ -51,6 +51,7 @@ around them with an offset instead of whole files.
   The security-header grade lives in `Probe.sec_grade` (site page, reports and check-up share it).
 - `tools/ui/smoke.js` opens every address as guest / member / admin; flow.js, phone.js, admin.js, a11y.js and
   design.js are full journeys (all passed at conversion).
+- **Paid plan (branch `payments`, 2026-11-27):** kit `Subscriptions.py` + `subscription.py` (Dialogs/PlanOffer, PlanAdmin), config `subscriptions_config.py`. Checks: `Sites.add_site` (FREE_SITES 5), `Alerts.save_playbook` (new playbook or new webhook), `StatusPage.get_status_page` (`badge`). Replies with `locked` open `subscription.offer()`.
 <!-- /NOTES -->
 
 ## Pages (`client_code/router.py`)

@@ -42,3 +42,4 @@ class Status(StatusTemplate):
         self.inc_panel.items = p["incidents"]
         self.no_inc.visible = not p["incidents"]
         n["updated"].textContent = vr.stamp(p.get("updated"))
+        n["power"].style.display = "" if p.get("badge", True) else "none"   # white-label for paying owners

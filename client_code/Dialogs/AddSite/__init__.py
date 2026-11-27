@@ -2,7 +2,7 @@ import anvil.server
 from anvil import *
 
 from ._anvil_designer import AddSiteTemplate
-from ... import router, state, vr
+from ... import router, state, vr, subscription
 
 INTERVALS = [5, 15, 30, 60, 180, 360, 720, 1440]
 CONFIRM = [("1 failed check", 1), ("2 in a row (recommended)", 2), ("3 in a row", 3), ("5 in a row", 5)]
@@ -78,6 +78,8 @@ class AddSite(AddSiteTemplate):
             r = anvil.server.call("add_site", data)
             if not r.get("ok"):
                 self._say(r.get("error") or "That didn't work.")
+                if r.get("locked"):   # free plan: 5 sites (server Sites.add_site)
+                    subscription.offer(r.get("feature"))
                 return
             c = state.call_quiet("check_now", r["site_id"])
         finally:

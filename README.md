@@ -84,6 +84,17 @@ host, `w` width, `l` load ms, `f` TTFB ms, `m`/`s` error message/source. Bots ar
 = sha256(daily secret + IP + user agent), stored 2 days in `visits`; everything else is added to the site's `daily` row.
 Heartbeats ping `/_/api/hb?t=<token>`.
 
+## Paid plan ($15 a month, off until Stripe is set up)
+
+Free: up to 5 sites, a public status page with the "checked by VitalRPA" line, and the two default email playbooks.
+Pro, $15 a month ($150 a year, 14-day trial): up to 50 sites, your own playbooks, webhooks, and a status page without
+the VitalRPA line. Only new actions are checked: sites, playbooks and webhooks that already exist keep running, and
+existing playbooks stay editable. Admins are never locked. It is **off until the App Secret `stripe_secret_key` is set**
+(the app then behaves exactly as before). Checks: `Sites.add_site` (FREE_SITES), `Alerts.save_playbook` (new playbook or
+new webhook), `StatusPage.get_status_page` (`badge`). Kit: `Subscriptions.py`, `client_code/subscription.py`, prices in
+`server_code/subscriptions_config.py`; Admin -> Paid plans, Profile -> Plan and billing.
+Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+
 ## Setting it up in Anvil (once)
 
 1. In the Anvil editor: **Create app → Clone from GitHub**, and paste `https://github.com/arkulinskis/VitalRPA`.
