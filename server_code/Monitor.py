@@ -54,6 +54,8 @@ def evaluate(site, r):
     if not good:
         why = Probe.reason(code)
         return "fail", "HTTP %d%s" % (code, (" " + why) if why else "") + (" (expected %d)" % expect if expect else "")
+    if r.get("body_error") and site["keyword"]:
+        return "fail", "The page broke off before the text could be checked (%s)" % r["body_error"]
     if r.get("keyword_found") is False:
         return "fail", 'The text "%s" is missing from the page' % (site["keyword"] or "")
     if r.get("ms") and r["ms"] > (site["slow_ms"] or 3000):
@@ -80,7 +82,8 @@ def set_confirm_checks(site, n):
     try:
         site["confirm_checks"] = n
         return True
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001 - column not there until the Schema Mismatch is accepted
+        print("set_confirm_checks: %r" % (e,))
         return False
 
 

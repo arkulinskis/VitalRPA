@@ -196,8 +196,9 @@ def http_check(url, keyword=None, timeout=12):
         return out
     try:
         body = resp.read(MAX_BYTES) or b""
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001 - the page started but broke off: say so, don't call the text "missing"
         body = b""
+        out["body_error"] = _why(e)
     out["ms"] = int((time.monotonic() - t0) * 1000)
     out["code"] = int(getattr(resp, "code", None) or resp.getcode() or 0) or None
     out["final_url"] = (resp.geturl() or url)[:500]
@@ -215,7 +216,8 @@ def http_check(url, keyword=None, timeout=12):
             charset = resp.headers.get_content_charset() or "utf-8"
         except Exception:  # noqa: BLE001
             charset = "utf-8"
-        out["keyword_found"] = keyword.lower() in body.decode(charset, "replace").lower()
+        if not out.get("body_error"):
+            out["keyword_found"] = keyword.lower() in body.decode(charset, "replace").lower()
     return out
 
 
