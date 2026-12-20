@@ -6,6 +6,8 @@ from ..Checkup import clean_host
 
 # The app's video on the Addanapp YouTube channel (APP_MAKER/youtube/manifest.json), shown in the Watch section.
 YT_VIDEO = "W0yKLujjtPk"
+# The step-by-step how-to video (APP_MAKER/youtube/watch_both.py), the second frame in the Watch section.
+YT_HOWTO = "zGPIe-mdamg"
 
 
 class Landing(LandingTemplate):
@@ -22,6 +24,7 @@ class Landing(LandingTemplate):
             state.set_attr(self.band_link, "href", "#home")
             self.dom_nodes["band_text"].textContent = "Open the console"
         self.dom_nodes["yt_cover"].addEventListener("click", self._play)
+        self.dom_nodes["yt_cover_howto"].addEventListener("click", self._play_howto)
         state.set_control_attr(self.check_box, "aria-label", "Website address to check")
         state.set_control_attr(self.check_box, "inputmode", "url")
         state.set_control_attr(self.check_box, "autocomplete", "off")
@@ -43,4 +46,12 @@ class Landing(LandingTemplate):
         self.dom_nodes["yt_frame"].innerHTML = (
             '<iframe src="https://www.youtube-nocookie.com/embed/' + YT_VIDEO + '?autoplay=1&rel=0&playsinline=1" '
             'title="VitalRPA video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen '
+            'referrerpolicy="strict-origin-when-cross-origin"></iframe>')
+
+
+    def _play_howto(self, event):
+        """Swap the how-to video's cover for YouTube's player (privacy-enhanced); nothing loads from YouTube before this click."""
+        self.dom_nodes["yt_frame_howto"].innerHTML = (
+            '<iframe src="https://www.youtube-nocookie.com/embed/' + YT_HOWTO + '?autoplay=1&rel=0&playsinline=1" '
+            'title="VitalRPA how-to video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen '
             'referrerpolicy="strict-origin-when-cross-origin"></iframe>')
