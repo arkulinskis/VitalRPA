@@ -88,7 +88,7 @@ sign-up, feedback, Privacy & Terms.
 Rules: a failed check is retried after 2 minutes (status `retrying`); the Nth failure in a row (Alert after, default 2)
 = `down` + incident; a failure while the robot's own connection is down is "not counted" and stops that sweep; sites
 already down go last in a sweep with an 8 s timeout, so a cluster of dead sites can't hold up the others;
-while down, checks every 5 minutes; 3 slow checks in a row = `slow` incident; certificate ≤ 14 days, domain ≤ 30 days
+while down, checks every 5 minutes; 3 slow checks in a row = `slow` incident; certificate ≤ 14 days (a self-renewing one: 22% of its lifetime, `Monitor.cert_warn_days`), domain ≤ 30 days
 = incident; a site with the beacon and a silence alarm (`quiet_hours`) that hears no visitor for that long = incident;
 50 JS errors in a day = incident. Every incident open/close runs the owner's playbooks.
 

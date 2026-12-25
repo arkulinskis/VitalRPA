@@ -146,6 +146,7 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
   the end of app.css. The Console's tag chip shows "Client report for #tag" (`report_for_tag`).
 - **Renewals** `#renewals`: `get_renewals` uses `C.scope` (sample fleet for people without sites); calendar feed
   `/_/api/renewals.ics?t=<token>` (CRLF, folded at 75 octets, 2 VALARMs); unknown/rotated token = 404.
+  Self-renewing issuers (Let's Encrypt, Google Trust Services, ZeroSSL): `sites.ssl_life` + `Monitor.cert_state` say when a renewal is late; `VR.horizon` draws the 90-day line.
 - **Calm robots:** `sites.confirm_checks` (1/2/3/5) is read with `Monitor.confirm_checks` and written with
   `Monitor.set_confirm_checks` in its own guarded statement, so nothing breaks before the Schema Mismatch is accepted.
   The landing must never claim a second location or screenshots again (neither exists; the recheck runs on the same
