@@ -3,7 +3,7 @@ from anvil import *
 from ._anvil_designer import IncidentCardTemplate
 from ... import router, state, vr
 
-KIND_ICON = {"down": "server", "slow": "gauge", "ssl": "lock", "domain": "globe", "silence": "eye", "jserrors": "bug", "heartbeat": "heart"}
+KIND_ICON = {"down": "server", "slow": "gauge", "blocked": "shield", "ssl": "lock", "domain": "globe", "silence": "eye", "jserrors": "bug", "heartbeat": "heart"}
 SEV = {"critical": ("bad", "alert", "Critical"), "warning": ("warn", "info", "Warning")}
 
 
@@ -38,6 +38,7 @@ class IncidentCard(IncidentCardTemplate):
         active = bool(i.get("can_edit")) and not i.get("resolved")
         self.actions.visible = self.note_row.visible = active
         self.ack_button.visible = not i.get("acked")
+        self.tell_button.visible = bool(i.get("site_id")) and i.get("kind") in ("down", "slow", "ssl")
         state.set_control_attr(self.note_box, "aria-label", "Note for the timeline")
 
     @handle("ack_button", "click")
@@ -53,6 +54,22 @@ class IncidentCard(IncidentCardTemplate):
             if state.call("resolve_incident", self.item["id"], ""):
                 state.toast("Resolved", "ok")
                 self.parent.raise_event("x-changed")
+
+    @handle("tell_button", "click")
+    def tell_button_click(self, **event_args):
+        """Open the client's status page with a first message written; the person reads it and publishes it."""
+        r = state.call("draft_for_incident", self.item["id"])
+        if not r:
+            return
+        pages = r["pages"]
+        if not pages:
+            state.toast("No status page shows this site yet. Make one here.", "ok")
+            router.go("statuspage", "new")
+            return
+        pick = pages[0]["id"] if len(pages) == 1 else alert("This site is on more than one page.", title="Which page?", role="app-dialog",
+                                                              buttons=[(p["title"], p["id"]) for p in pages[:5]])
+        if pick:
+            router.go("statuspage", pick, "about", self.item["id"])
 
     @handle("note_box", "pressed_enter")
     def note_box_pressed_enter(self, **event_args):

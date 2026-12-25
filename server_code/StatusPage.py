@@ -240,6 +240,30 @@ def post_status_update(page_id, data):
     return C.ok(update=_update_dict(u))
 
 
+DRAFTS = {
+    "down": ("%s is not reachable", "%s has not been answering since %s UTC. We are looking into it and will write here again as soon as we know more."),
+    "slow": ("%s is slow", "Pages on %s have been loading slowly since %s UTC. We are looking for the cause and will write here again as soon as we know more."),
+    "ssl": ("Security warning on %s", "Browsers may show a security warning on %s since %s UTC. We are renewing the certificate."),
+}
+
+
+@anvil.server.callable(require_user=True)
+def draft_for_incident(incident_id):
+    """The status pages that show an incident's site, and a first message in plain words. Nothing is published here."""
+    me = C.require_user()
+    r = C.row_by_id(app_tables.incidents, incident_id)
+    err = C.edit_error(r, me)
+    if err or r is None:
+        return C.fail(err)
+    if r["site"] is None or r["kind"] not in DRAFTS:
+        return C.fail("There is nothing for customers to read about this one.")
+    title, text = DRAFTS[r["kind"]]
+    name, since = r["site"]["name"], C.utc(r["started"]).strftime("%H:%M")
+    pages = [p for p in app_tables.status_pages.search(tables.order_by("created"), owner=me) if r["site"] in _sites(p)]
+    return C.ok(pages=[{"id": p.get_id(), "title": p["title"], "public": bool(p["public"])} for p in pages],
+                title=title % name, text=text % (name, since))
+
+
 @anvil.server.callable(require_user=True)
 def delete_status_update(update_id):
     me = C.require_user()

@@ -498,6 +498,12 @@ NEXT.update(code=200, challenge=None, broken="Error establishing a database conn
 assert MON.run_check(two[0])["state"] == "fail"
 NEXT["broken"] = None
 p2 = ok(call("save_status_page", {"slug": "acme-status", "title": "Acme", "tag": "bulk", "site_ids": [], "public": True}))["id"]
+inc = ok(call("add_incident_note", next(i["id"] for i in call("list_incidents")["incidents"] if i["kind"] == "down" and i["site_id"] == two[1].get_id()), "Seen"))["incident"]
+dr = ok(call("draft_for_incident", inc["id"]))
+assert [p["id"] for p in dr["pages"]] == [p2] and two[1]["name"] in dr["title"] and not T.status_updates.search(page=T.status_pages.get(slug="acme-status")), dr
+as_user(bob)
+bad(call("draft_for_incident", inc["id"]))
+as_user(ana)
 bad(call("post_status_update", p2, {"title": "Slow shop", "state": "nope", "text": "We are on it."}))
 u1 = ok(call("post_status_update", p2, {"title": "Slow <shop>", "state": "investigating", "text": "We are on it."}))["update"]
 as_user(bob)

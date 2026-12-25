@@ -12,8 +12,8 @@ Slack/Teams/Discord/Zapier, or a recheck on a fresh connection. Built on [Anvil]
 
 ## What it does
 
-**For visitors (signed out):** a landing page (promise, a "Check any website now" box, how it works, what the robots
-check, "lighter than your favicon", FAQ), public status pages (`#status/<slug>`, e.g. the sample `#status/northwind`),
+**For visitors (signed out):** a landing page (promise, a "Check any website now" box, a 3D server room with an example
+fleet people can break, what the robots check, one status page per client, "lighter than your favicon", FAQ), public status pages (`#status/<slug>`, e.g. the sample `#status/northwind`),
 sign-up, feedback, Privacy & Terms.
 - **Free website check-up** (`#checkup/<host>`, no sign-up): the robots visit the address once and read status, speed,
   certificate, domain and security headers while the page types out the robot log; then a report card (one row per check,
@@ -27,9 +27,20 @@ sign-up, feedback, Privacy & Terms.
 
 **For members:**
 - **Console** (`#home`): every site with a status light, a 24-hour strip (one cell per hour), 30-day uptime, average
-  response + sparkline, visitors today, certificate days left, beacon state; KPI tiles (sites up, open incidents,
-  visitors, average response, certificates expiring); tag filter + search; the **robot log** (latest checks and
+  response + sparkline, visitors today, certificate days left, beacon state; on top one sentence that says what is wrong ("3 of 9 sites are down"), the facts beside it, and the **server
+  room**; order by server or problems first; tag filter + search; the **robot log** (latest checks and
   incidents, terminal style); refreshes every minute. A UTC clock sits in the header and the open-incident count on the nav.
+- **Server room** (3D, `Components/ServerRoom` + `theme/assets/vr-nd.js`): one cabinet per real server, one blade per site with its
+  24-hour strip; a robot walks to whatever is broken; padlock = certificate or domain about to expire, cone = planned work. Click a
+  blade for its site page. Sites are grouped by the address the robots connected to, or by the name given in "Hosted on"
+  (`server_code/Racks.py`); sites behind Cloudflare and the like are never blamed on each other. Two or more neighbours down = "cPanel box
+  3 is probably down", and one message instead of one per site.
+- **Add many sites** (`#import`): paste a list or open a CSV; every line is shown (ready, already there, not an address, over the limit)
+  before anything is added.
+- **Planned work** (`#maintenance`): once, daily, weekly or monthly, for all sites, a tag or some sites. The robots keep checking, nobody is
+  alerted, uptime stays clean; optionally announced on the status pages.
+- **Limits** (`server_code/Limits.py`): 50 sites (10 of them faster than 15 min) and 25 status pages; with payments on, 10 sites and 1 page
+  are free and the one-time Agency pack ($49, `lifetime_config.py`) gives the full number. Payments are off until `stripe_secret_key` is set.
 - **Sample fleet:** people with no sites of their own see a read-only demo fleet (Mara Lindqvist's agency: 8 fictional
   `.example` sites with an outage, a slow site, an expiring certificate, a silent beacon, a late cron job). `#home/sample`
   opens it any time.
@@ -47,13 +58,17 @@ sign-up, feedback, Privacy & Terms.
   certificate & domain inspector, janitor, morning digest) with schedule and last run; **playbooks** (if trigger [on site]
   → email / webhook / recheck; on/off, test run, edit, delete); **cron heartbeats** (a ping URL + curl command for
   backups/cron jobs; late = incident; test ping, pause); the log of everything the robots did.
-- **Status page** (`#statuspage`): address, title, intro, which sites, public or private.
+- **Status pages** (`#statuspage[/<id>]`): one per client: address, title, intro, the sites of a tag or picked ones, public or private; written
+  updates (investigating, cause found, watching the fix, resolved, notice), an RSS feed (`/_/api/status.rss?p=<slug>`) and a live badge
+  (`/_/api/badge.svg?p=<slug>`). "Tell the client" on an incident opens the page with a first message to edit; nothing is published by itself.
 - **Client reports** (`#reports`, account menu): one private link per client tag (Copy, Rename, New link, Turn off).
   In the Console, choosing a tag chip shows "Client report for #tag" (two clicks to a copyable link).
 - **Renewals** (`#renewals`, account menu and the Console's Certificates tile): every certificate and domain sorted by
   days left (this week / 30 / 90 days / later / no data) with Inspect now, and a private calendar feed
   (`/_/api/renewals.ics?t=...`, https + webcal, Google/Apple/Outlook) with reminders 14 and 3 days before.
-- **Calm robots:** Settings and Add site have "Alert after: 1 / 2 (recommended) / 3 / 5 failed checks in a row"; before a
+- **Broken pages and firewalls:** a page that answers 200 with a database error, a PHP failure or nothing at all counts as down; "text that
+  must not appear" catches the rest. When a site's protection turns the robots away the state is "Robots blocked", not down.
+- **Calm robots:** a failure gets a second look two minutes later in the same run. Settings and Add site have "Alert after: 1 / 2 (recommended) / 3 / 5 failed checks in a row"; before a
   failure with no HTTP answer counts, the robot checks its own connection (google generate_204, then Cloudflare), and if
   that is down too the check shows "Not counted" and nothing else changes.
 - **Profile:** name, theme, password reset, alert email, morning digest.

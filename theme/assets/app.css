@@ -1327,3 +1327,12 @@ article.up header { display: flex; gap: 8px 10px; align-items: center; flex-wrap
 .pf-grid .ui-card, .ui-card.pf-more { border: 0; border-top: 1px solid var(--c-line); border-radius: 0; box-shadow: none; background: none; padding: 20px 0 26px; }
 .ui-card.pf-more { margin-top: 0; }
 .pf-links button, .pf-links a { padding-left: 0; }
+.st-card { border: 0; border-top: 1px solid var(--c-line); border-radius: 0; background: none; padding: 18px 0 10px; }
+.st-table { padding: 0; }
+.st-thead { background: none; }
+.st-kpis { gap: 12px 32px; }
+.st-kpi { border: 0; border-top: 2px solid var(--c-ink); border-radius: 0; background: none; padding: 12px 0; }
+.st-grid3, .st-grid2, .st-settings { gap: 6px 36px; }
+.st-danger { border-top-color: var(--c-bad); }
+.st-err { border: 0; border-top: 1px solid var(--c-line); border-radius: 0; background: none; padding: 12px 0; }
+.st-inc-row { border: 0; border-top: 1px solid var(--c-line); border-radius: 0; padding: 11px 0; }

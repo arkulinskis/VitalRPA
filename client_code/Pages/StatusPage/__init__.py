@@ -28,7 +28,7 @@ class StatusPage(StatusPageTemplate):
         self.open_link.visible = self.page is not None
         self.new_link.visible = not editing and bool(self.d["pages"])
         if editing:
-            self._edit()
+            self._edit(args)
         else:
             self.pages_panel.items = self.d["pages"]
             self.empty.visible = not self.d["pages"]
@@ -41,7 +41,7 @@ class StatusPage(StatusPageTemplate):
             lifetime.offer("One status page per client")
 
     # ---- the editor
-    def _edit(self):
+    def _edit(self, args=()):
         d, p = self.d, self.page
         v: dict = p or {"slug": d["suggest"]["slug"] if not d["pages"] else "", "title": d["suggest"]["title"] if not d["pages"] else "", "intro": "", "tag": "",
                         "site_ids": [s["id"] for s in d["sites"]] if not d["pages"] else [], "public": False, "hide_brand": False}
@@ -62,6 +62,11 @@ class StatusPage(StatusPageTemplate):
         if p:
             self._load_public()
             self._share()
+            if len(args) > 2 and args[1] == "about":   # from an incident: a first message, not published yet
+                r = state.call("draft_for_incident", args[2])
+                if r:
+                    self.up_title.text, self.up_text.text = r["title"], r["text"]
+                    self.write_head.text = "A first message, ready to edit. Nobody sees it until you publish."
 
     @handle("brand_box", "change")
     def brand_box_change(self, **event_args):

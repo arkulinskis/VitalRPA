@@ -25,6 +25,11 @@ calls what, so changes don't need a re-read of the code. Regenerate it after eve
 
 **What the user wants:** "an easy white background with IT sysadmin design". White page, 1px hairlines, small radii (8/6 px), IBM Plex Sans + IBM Plex Mono (mono for numbers, labels, the robot log, badges), brand blue `#0a5ce6`, pulse green `#00a46a` (eyebrows, the icon's ECG line), status colours good/warn/bad reserved for state and always with a label. Dark mode is a GitHub-dark style `#0b0f14`. The snippet must stay tiny and non-intrusive (runs after load, sendBeacon, no cookies) and much must work with no code at all (the robots). Claude assumes details and builds; Claude deploys. Mobile-first: every page must fit 390px.
 
+**New Dawn (2026-12-25, branch new-dawn):** the standout is "it's the server, not your sites": `Racks.py` groups sites per real server,
+`Alerts.hold/release` turns one sweep's failures into one message, `ServerRoom` shows it in 3D. Also `Maintenance.py`, `Bulk.py`, `Limits.py`, status page updates/feed/badge.
+Every address the server fetches goes through `Probe` (`_public_connect` checks and pins the address, also after redirects and for webhooks):
+never call urllib directly. Python hands the 3D engine JSON through `ServerRoom.show(racks, on_pick)`; `blade(site)` builds one blade.
+
 ## Workflow for any change
 
 1. `git pull --ff-only` (Anvil commits "Edited ..." when the user changes something in the IDE; read those commits).
