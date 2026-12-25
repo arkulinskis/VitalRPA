@@ -1336,3 +1336,7 @@ article.up header { display: flex; gap: 8px 10px; align-items: center; flex-wrap
 .st-danger { border-top-color: var(--c-bad); }
 .st-err { border: 0; border-top: 1px solid var(--c-line); border-radius: 0; background: none; padding: 12px 0; }
 .st-inc-row { border: 0; border-top: 1px solid var(--c-line); border-radius: 0; padding: 11px 0; }
+.ui .ui-empty .ui-btn .ic { width: 18px; height: 18px; color: inherit; margin: 0; }
+.wk-row > .ui-badge { justify-self: start; }
+.ui .pg-set .ui-hint { margin-top: 6px; }
+.ui .bk-lead, .ui .wk-lead { margin-top: 8px; }
