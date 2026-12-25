@@ -36,8 +36,8 @@ class Home(HomeTemplate):
             return
         self.data = d
         t, mine = d["totals"], d["mode"] == "mine"
-        self.sub.text = "%s \u00b7 %s \u00b7 %s robot checks in 24 h \u00b7 %s passed" % (
-            "Your fleet" if mine else "Sample fleet", state.plural(t["sites"], "site"), vr.num(t["checks24"]), vr.pct(t["up24"]))
+        self.sub.text = "%s \u00b7 %s \u00b7 " % ("Your fleet" if mine else "Sample fleet", state.plural(t["sites"], "site")) + (
+            "%s robot checks in 24 h \u00b7 %s passed" % (vr.num(t["checks24"]), vr.pct(t["up24"])) if t["checks24"] else "no checks yet")
         self.sample_banner.visible = not mine
         self.dom_nodes["sample_owner"].textContent = d.get("sample_owner") or "demo"
         self.back_link.visible = bool(d.get("has_own")) and not mine

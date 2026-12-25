@@ -400,7 +400,7 @@ BOTS.digest()
 assert len(E.OUTBOX) == mail0 + 1 and E.OUTBOX[-1]["to"] == "oncall@example.com" and "Ana's shop" in E.OUTBOX[-1]["text"]
 site_row["next_check"] = now - dt.timedelta(minutes=1)
 runs = BOTS.bot_tick()
-assert [r["bot"] for r in runs] == ["heartbeat", "silence", "uptime"] and all(r["ok"] for r in runs), runs
+assert [r["bot"] for r in runs] == ["uptime", "heartbeat", "silence"] and all(r["ok"] for r in runs), runs
 assert all(r["ok"] for r in BOTS.bot_daily())
 T.checks.add_row(site=site_row, at=now - dt.timedelta(days=40), ok=True, slow=False, code=200, ms=1, error=None, source="robot", is_demo=False)
 BOTS.janitor()
@@ -434,6 +434,22 @@ assert not [x for x in T.sites.search() if x.get_id() == sid] and not T.checks.s
 assert call("list_status_pages")["pages"][0]["site_ids"] == []
 
 # ---------------------------------------------------------------------------------- New Dawn (2026-12-25)
+import threading
+import time as _time
+naps, BOTS.time = [], type("T", (), {"monotonic": staticmethod(_time.monotonic), "sleep": staticmethod(lambda s: naps.append(s))})
+# a visit that never ends is cut off, its neighbour is unharmed, and an exploding page is only a failed check
+_fetch = M["Monitor"].fetch
+def _odd(url, *a):
+    if url == "hang":
+        _time.sleep(5)
+    if url == "boom":
+        raise ValueError("bad page")
+    return {"code": 200}
+M["Monitor"].fetch = _odd
+t0 = _time.monotonic()
+got = M["Monitor"].fetch_all([("hang",), ("fine",), ("boom",)], 0.5)
+assert _time.monotonic() - t0 < 2 and "Timed out" in got[0]["error"] and got[1]["code"] == 200 and "ValueError" in got[2]["error"], got
+M["Monitor"].fetch = _fetch
 MT, RK, BK, SP = M["Maintenance"], M["Racks"], M["Bulk"], M["StatusPage"]
 for host in ("127.0.0.1", "10.1.2.3", "169.254.169.254", "100.64.0.1", "::1", "::ffff:10.0.0.1", "[fd00::1]", "2002:7f00:1::"):
     assert P._private_ip(host), host
@@ -464,6 +480,12 @@ assert [r["name"] for r in BK.parse("https://a.example.com Shop A #acme\nb.examp
 assert ok(call("bulk_add", text, 60, "bulk", []))["added"] == 2
 two = list(T.sites.search(owner=ana, tags=anvil.tables.query.not_(None)))
 two = [x for x in two if "bulk" in (x["tags"] or [])]
+# a site is taken by one run only
+free = two[0]
+free["next_check"] = None
+nw = dt.datetime.now(dt.timezone.utc)
+assert len(BOTS._claim([free.get_id()], nw)) == 1 and BOTS._claim([free.get_id()], nw) == [], "an overlapping run leaves a claimed site alone"
+free["next_check"] = None
 for x in two:
     x["server_ip"] = "203.0.113.9"
 two[0]["host_label"] = "Box 9"

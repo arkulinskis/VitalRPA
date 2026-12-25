@@ -16,6 +16,8 @@ run_check(site): the check row, the day's totals, the site's status, and inciden
 inspect(site): the certificate and domain checks (daily, or "Full inspection" on the site page).
 """
 import datetime as dt
+import threading
+import time
 
 from anvil.tables import app_tables
 
@@ -152,6 +154,28 @@ def fetch(url, keyword, forbid, timeout):
     return Probe.http_check(url, keyword or None, timeout=timeout, forbid=forbid or None)
 
 
+VISIT_MAX_S = 20   # a whole visit, redirects and a dripping page included (http_check's timeout is per network step)
+
+
+def fetch_all(jobs, max_s=VISIT_MAX_S):
+    """Several visits side by side; the results in the same order. A visit that isn't done after max_s counts as timed out and
+    is left behind (daemon thread), so one hanging site never holds up the others or the end of the task."""
+    out: list = [None] * len(jobs)
+
+    def visit(i, args):
+        try:
+            out[i] = fetch(*args)
+        except Exception as e:  # noqa: BLE001 - a page that breaks the reader is a failed check, not a crashed sweep
+            out[i] = {"code": None, "ms": None, "error": "Couldn't read the answer (%s)" % type(e).__name__}
+    crew = [threading.Thread(target=visit, args=(i, a), daemon=True) for i, a in enumerate(jobs)]
+    end = time.monotonic() + max_s
+    for t in crew:
+        t.start()
+    for t in crew:
+        t.join(max(0, end - time.monotonic()))
+    return [r or {"code": None, "ms": int(max_s * 1000), "error": "Timed out after %d s" % max_s} for r in list(out)]
+
+
 def fetch_args(site, timeout=12):
     return site["url"], site["keyword"], C.col(site, "forbid_text"), timeout
 
@@ -163,7 +187,7 @@ def run_check(site, at=None, source="robot", timeout=12, result=None):
     if simulated(site):
         r = Probe.simulate(profile(site), "%s|%s" % (site["url"], at.strftime("%Y%m%d%H%M")))
     else:
-        r = result or fetch(*fetch_args(site, timeout))
+        r = result or fetch_all([fetch_args(site, timeout)], 15)[0]
     state, problem = evaluate(site, r)
     if state == "fail" and not r.get("code") and not simulated(site) and not Probe.reference_ok():
         return _not_counted(site, r, at)

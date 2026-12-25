@@ -81,7 +81,7 @@ class Import(ImportTemplate):
         finally:
             self.add_button.enabled = True
         if r:
-            state.toast("%s added. The robots visit them within a few minutes." % state.plural(r["added"], "site"), "ok")
+            state.toast("%s added. The robots are on their way." % state.plural(r["added"], "site"), "ok")
             router.go("home")
 
     def _say(self, text):

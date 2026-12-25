@@ -12,6 +12,7 @@ import re
 import anvil.server
 import anvil.users
 from anvil.tables import app_tables
+import anvil.tables as tables
 
 
 def now():
@@ -102,6 +103,15 @@ def rate_limited(key, limit, seconds):
 def get_setting(key, default=None):
     row = app_tables.app_settings.get(key=key)
     return default if row is None else row["value"]
+
+
+@tables.in_transaction
+def claim_setting(key, value, unless):
+    """Set key to value and return True, unless unless(old value) says someone else has it. Safe when two people arrive together."""
+    if unless(get_setting(key)):
+        return False
+    set_setting(key, value)
+    return True
 
 
 def set_setting(key, value):

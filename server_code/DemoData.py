@@ -10,6 +10,7 @@ always looks current. Every demo row has is_demo=True, so remove() deletes exact
 import datetime as dt
 import math
 import random
+import time
 
 from anvil.tables import app_tables
 
@@ -134,8 +135,20 @@ def state():
 
 def ensure_loaded():
     """Call from the app's main data callables: loads the demo once, unless an admin removed it."""
-    if state() == "never":
-        load()
+    if state() != "never":
+        return
+    now = C.now()
+
+    def busy(since):
+        return bool(since) and (now - dt.datetime.fromisoformat(since)).total_seconds() < 120
+    if C.claim_setting("demo_loading", C.iso(now), busy):
+        if state() == "never":   # someone may have finished between the look and the claim
+            load()
+        return
+    for _ in range(50):   # another visitor's call is loading it right now
+        time.sleep(0.5)
+        if state() != "never":
+            return
 
 
 def ensure_extras():
@@ -146,8 +159,7 @@ def ensure_extras():
     if owner is not None and app_tables.reports.get(token=SAMPLE_REPORT["token"]) is None:
         _add_report(owner, C.now())
     page = app_tables.status_pages.get(slug="northwind")
-    if owner is not None and page is not None and page["is_demo"] and not C.get_setting("demo_extras_2"):
-        C.set_setting("demo_extras_2", True)
+    if owner is not None and page is not None and page["is_demo"] and not C.get_setting("demo_extras_2") and C.claim_setting("demo_extras_2", True, bool):
         _add_page_extras(owner, page, C.now())
 
 

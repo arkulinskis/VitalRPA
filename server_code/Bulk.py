@@ -125,7 +125,7 @@ def bulk_limits():
 
 @anvil.server.callable(require_user=True)
 def bulk_add(text, interval_min=60, tag="", leave_out=()):
-    """Adds every line that is "ok" and not in leave_out (line numbers). The robots visit them on their next runs."""
+    """Adds every line that is "ok" and not in leave_out (line numbers). The robots visit them right away, in the background."""
     me = C.require_user()
     rows, mine, err = _read(text, me)
     if err or rows is None or mine is None:
@@ -145,10 +145,13 @@ def bulk_add(text, interval_min=60, tag="", leave_out=()):
     if C.rate_limited("bulk_add", 10, 3600):
         return C.fail("That's a lot of lists in one hour. Try again a bit later.")
     now, extra = C.now(), _tags("#" + tag if tag else "")
+    ids = []
     for i, r in enumerate(todo):
-        app_tables.sites.add_row(
+        row = app_tables.sites.add_row(
             owner=me, name=r["name"], url=r["url"], site_key=C.token(10, "vr_"), interval_min=interval_min, keyword=None, expect_status=None,
             slow_ms=3000, quiet_hours=0, tags=list(dict.fromkeys(extra + r["tags"]))[:6], paused=False, status="pending", status_since=now,
             next_check=now + dt.timedelta(seconds=i), fails=0, slow_streak=0, created=now, is_demo=False)
+        ids.append(row.get_id())
     Alerts.default_playbook(me)
+    anvil.server.launch_background_task("bot_first_visit", ids)
     return C.ok(added=len(todo))
