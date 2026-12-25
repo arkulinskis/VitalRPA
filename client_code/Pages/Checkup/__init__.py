@@ -80,7 +80,7 @@ class Checkup(CheckupTemplate):
             self.busy_line.visible = False
             self.body.visible = False
             self.start.visible = True
-            self.refusal.text = r.get("error") or "That didn't work."
+            self.refusal.text = str(r.get("error") or "That didn't work.")
             self.refusal.visible = True
             return None
         return r

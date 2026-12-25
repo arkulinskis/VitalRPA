@@ -6,7 +6,7 @@
           <div class="lp-top">
             <div><h1>Robots that watch <em>every</em> website you run</h1></div>
             <div>
-              <p class="lp-lead">Robotic process automation for your web fleet. VitalRPA checks your sites around the clock: up or down, fast or slow, certificates and domains about to expire, visitors that suddenly stop. When something breaks, your playbooks act: an email, a Slack message, a recheck on a fresh connection. Most of it needs no code at all.</p>
+              <p class="lp-lead">VitalRPA checks your sites around the clock and sorts them by the server they run on. When a server dies you get one message that names it, instead of ten that don't.</p>
               <div class="lp-check" role="search" aria-label="Free website check-up">
                 <span class="lp-check-h"><i class="ic ic-radar"></i>Check any website now</span>
                 <div class="ck-form">
@@ -21,30 +21,19 @@
                 <a class="ui-btn primary lg" href="#home" anvil:name="member_cta">Open the console <i class="ic ic-arrow"></i></a>
                 <a class="ui-btn lg" href="#status/northwind"><i class="ic ic-status"></i>See a live status page</a>
               </div>
-              <div class="lp-proof"><span><i class="ic ic-check"></i>24 check-ins a day per site (or every 5 min)</span><span><i class="ic ic-check"></i>No-code checks</span><span><i class="ic ic-check"></i>Beacon under 1 KB, no cookies</span></div>
             </div>
           </div>
-          <div class="lp-console" aria-hidden="true">
-            <div class="lp-win">
-              <div class="lp-bar"><i></i><i></i><i></i><span>vitalrpa · console</span><em>● robots on patrol</em></div>
-              <div class="lp-kp"><div>Sites up<b>7<span class="faint">/8</span></b></div><div>Incidents<b class="bad">1</b></div><div>Visitors today<b>2,418</b></div></div>
-              <div class="lp-rows">
-                  <div class="lp-row"><span class="nm"><span class="vr-led s-up"></span><b>shop.northwind.ca</b></span><div class="vr-cells"><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i></div><span class="ms">184 ms</span></div>
-                  <div class="lp-row hit"><span class="nm"><span class="vr-led s-down"></span><b>harbordental.com</b></span><div class="vr-cells"><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="down"></i><i class="down"></i></div><span class="ms">502</span></div>
-                  <div class="lp-row"><span class="nm"><span class="vr-led s-slow"></span><b>pinecrest-realty.ca</b></span><div class="vr-cells"><i class="slow"></i><i class="slow"></i><i class="slow"></i><i class="slow"></i><i class="slow"></i><i class="up"></i><i class="slow"></i><i class="slow"></i><i class="slow"></i><i class="up"></i><i class="up"></i><i class="slow"></i><i class="slow"></i><i class="slow"></i><i class="slow"></i><i class="up"></i><i class="up"></i><i class="slow"></i><i class="slow"></i><i class="slow"></i><i class="slow"></i><i class="up"></i><i class="slow"></i><i class="slow"></i></div><span class="ms">2.7 s</span></div>
-                  <div class="lp-row"><span class="nm"><span class="vr-led s-up"></span><b>api.atlasfreight.io</b></span><div class="vr-cells"><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i></div><span class="ms">92 ms</span></div>
-                  <div class="lp-row"><span class="nm"><span class="vr-led s-up"></span><b>littlefern.shop</b></span><div class="vr-cells"><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i></div><span class="ms">310 ms</span></div>
-                  <span class="lp-scan"></span>
+          <div class="lp-live">
+            <anvil-component type="VitalRPA.Components.ServerRoom" name="room"></anvil-component>
+            <div class="lp-try">
+              <h2>Go on, break something</h2>
+              <p>An example fleet. Watch what the robots do about it.</p>
+              <div class="lp-btns">
+                <anvil-component type="Button" name="plug_button" prop:text="Pull the plug on cPanel box 3" prop:role='["btn", "btn-sm", "ic-zap"]'></anvil-component>
+                <anvil-component type="Button" name="one_button" prop:text="Break one site" prop:role='["btn", "btn-sm", "ic-bug"]'></anvil-component>
+                <anvil-component type="Button" name="back_button" prop:text="Put it back" prop:role='["btn", "btn-sm", "btn-ghost", "ic-refresh"]'></anvil-component>
               </div>
-            </div>
-            <div class="lp-play">
-              <div class="hd"><span>Playbook · site down</span><b>no code</b></div>
-                <div class="lp-step2"><i class="bad">!</i><span><span class="bad">14:05 GET harbordental → 502</span><small>check 1 of 2: retry in 2 min</small></span></div>
-                <div class="lp-step2"><i class="w">↻</i><span><span class="w">14:07 recheck → still 502</span><small>robot's own connection fine: confirmed down</small></span></div>
-                <div class="lp-step2"><i class="w">✉</i><span><span class="w">14:07 email → oncall@</span><small>with the error and a link</small></span></div>
-                <div class="lp-step2"><i class="w">#</i><span><span class="w">14:07 Slack → #web</span><small>&quot;harbordental is down (502)&quot;</small></span></div>
-                <div class="lp-step2"><i class="ok">✓</i><span><span class="ok">14:19 back up, 211 ms</span><small>incident closed, 14 min</small></span></div>
-              <span class="lp-chip">&lt;script&gt; <b>&lt; 1 KB</b> · no cookies</span>
+              <ol class="lp-log" anvil:dom-node="log" aria-live="polite"></ol>
             </div>
           </div>
         </div>
@@ -52,34 +41,51 @@
 
       <section class="lp-section" id="how">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>From "is it up?" to "it's handled" in three steps</h2><p>Start with the address. Add the beacon later, or never.</p></div>
+          <div class="lp-head"><h2>From "is it up?" to "it's handled"</h2><p>Start with the address. Add the beacon later, or never.</p></div>
           <div class="lp-steps">
-            <div class="lp-step"><h3>Add your sites</h3><p>Paste the address. The robots load it like a visitor every hour (or every 5 minutes) and read what the server says: status code, response time, the text that must be on the page.</p><code>no code</code></div>
-            <div class="lp-step"><h3>Paste one line, if you like</h3><p>The optional beacon adds real visitors, real page-load times and the JavaScript errors people hit. It waits until your page has loaded and weighs less than your favicon.</p><code>&lt;script&gt; &lt; 1 KB</code></div>
-            <div class="lp-step"><h3>Let the playbooks handle it</h3><p>If a site goes down, the robot checks its own connection, rechecks two minutes later, then emails the on-call and posts to Slack or Teams. It writes everything to the incident timeline.</p><code>if → then</code></div>
+            <div class="lp-step"><h3>Add your sites</h3><p>One address, or your whole list pasted at once. The robots load each page like a visitor and read what comes back: the status, the speed, and whether the words that must be there really are.</p></div>
+            <div class="lp-step"><h3>They look twice</h3><p>A failed check is followed by a look at the robot's own line, then a second look at your site two minutes later. A hiccup stays a hiccup.</p></div>
+            <div class="lp-step"><h3>The right people hear about it</h3><p>You get an email, a Slack or a Teams message. Your customers get a status page that says so in plain words.</p></div>
           </div>
         </div>
       </section>
 
       <section class="lp-section alt">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>Everything a sysadmin checks at 3 a.m.</h2><p>Without being awake at 3 a.m.</p></div>
-          <div class="lp-feats">
-            <div class="lp-feat"><i class="ic ic-pulse"></i><h3>Uptime, 24× a day <span class="tag">no code</span></h3><p>Hourly by default, every 5 minutes if it matters. A failure is retried, and you choose after how many failures you hear about it.</p></div>
-            <div class="lp-feat"><i class="ic ic-search"></i><h3>Keyword check <span class="tag">no code</span></h3><p>Catch the page that answers &quot;200 OK&quot; but is blank, broken or defaced.</p></div>
-            <div class="lp-feat"><i class="ic ic-lock"></i><h3>Certificates <span class="tag">no code</span></h3><p>Warned 14 days before a TLS certificate expires, or the minute it&#x27;s broken.</p></div>
-            <div class="lp-feat"><i class="ic ic-globe"></i><h3>Domain expiry <span class="tag">no code</span></h3><p>Read from the registry. Nobody loses a domain to an expired card again.</p></div>
-            <div class="lp-feat"><i class="ic ic-shield"></i><h3>Security headers <span class="tag">no code</span></h3><p>An A to F grade for HSTS, CSP, frame and referrer policies.</p></div>
-            <div class="lp-feat"><i class="ic ic-heart"></i><h3>Cron heartbeats <span class="tag">one curl</span></h3><p>Backups and scheduled jobs call a URL. Silence opens an incident.</p></div>
-            <div class="lp-feat"><i class="ic ic-eye"></i><h3>Real visitors &amp; speed <span class="tag">beacon</span></h3><p>Page views, unique visitors, load time and server response from real browsers.</p></div>
-            <div class="lp-feat"><i class="ic ic-bug"></i><h3>JavaScript errors <span class="tag">beacon</span></h3><p>The errors your visitors hit, grouped, counted, with the page they were on.</p></div>
-            <div class="lp-feat"><i class="ic ic-bell"></i><h3>Silence alarm <span class="tag">beacon</span></h3><p>Visitors stopped arriving? The site may be broken for humans only, or the snippet was removed.</p></div>
-            <div class="lp-feat"><i class="ic ic-zap"></i><h3>Playbooks <span class="tag">automation</span></h3><p>If this, then that: email, webhooks for Slack, Teams, Discord or Zapier, and robot rechecks.</p></div>
-            <div class="lp-feat"><i class="ic ic-status"></i><h3>Public status page <span class="tag">share</span></h3><p>A page your customers can bookmark, with 90 days of uptime per service.</p></div>
-            <div class="lp-feat"><i class="ic ic-book"></i><h3>Client reports <span class="tag">agencies</span></h3><p>A private monthly link per client: uptime, downtime, renewals and what the robots handled. <a href="#report/sample">See a sample</a>.</p></div>
-            <div class="lp-feat"><i class="ic ic-calendar"></i><h3>Renewals calendar <span class="tag">no code</span></h3><p>Every certificate and domain on one board, and in Google, Apple or Outlook calendar with reminders.</p></div>
-            <div class="lp-feat"><i class="ic ic-radar"></i><h3>Free check-up <span class="tag">no sign-up</span></h3><p>Check any address in 15 seconds and share the report card. <a href="#checkup">Try it</a>.</p></div>
-            <div class="lp-feat"><i class="ic ic-terminal"></i><h3>Incident timeline <span class="tag">teamwork</span></h3><p>Opened and closed by the robots; acknowledge, add notes, see who did what.</p></div>
+          <div class="lp-head"><h2>Everything a sysadmin checks at 3 a.m.</h2><p>Without being awake at 3 a.m. Nothing to install, except where it says so.</p></div>
+          <div class="lp-group"><h3>Is it up, and is it right?</h3><dl>
+            <div><dt>Uptime and speed</dt><dd>Every hour by default, every 5 minutes for the sites that matter.</dd></div>
+            <div><dt>Broken pages that answer "200 OK"</dt><dd>Database errors, white screens and PHP failures count as down. Name words that must be on the page, or must never be.</dd></div>
+            <div><dt>Firewalls told apart from outages</dt><dd>When a site's protection turns the robots away, you read that, and not "down".</dd></div>
+            <div><dt>Cron heartbeats</dt><dd>Backups and scheduled jobs call an address. Silence opens an incident.</dd></div>
+          </dl></div>
+          <div class="lp-group"><h3>Will it still work next month?</h3><dl>
+            <div><dt>Certificates and domains</dt><dd>A warning before they expire, one board for all of them, and a feed for your calendar.</dd></div>
+            <div><dt>Security headers</dt><dd>An A to F grade, with what to add.</dd></div>
+          </dl></div>
+          <div class="lp-group"><h3>Do visitors feel it?</h3><dl>
+            <div><dt>Real visits and page speed</dt><dd>With the optional beacon, one line of script under 1 KB.</dd></div>
+            <div><dt>JavaScript errors and sudden silence</dt><dd>Also from the beacon: what broke for people, and when they stopped coming.</dd></div>
+          </dl></div>
+          <div class="lp-group"><h3>Who needs to know?</h3><dl>
+            <div><dt>Playbooks</dt><dd>If this, then that: email, Slack, Teams, Discord or Zapier.</dd></div>
+            <div><dt>Planned work</dt><dd>Say when the server is being updated. The robots keep looking and your phone stays quiet.</dd></div>
+            <div><dt>Client reports</dt><dd>A private monthly link per client. <a href="#report/sample">See a sample</a>.</dd></div>
+            <div><dt>Free check-up</dt><dd>Check any address and share the report card. <a href="#checkup">Try it</a>.</dd></div>
+          </dl></div>
+        </div>
+      </section>
+
+      <section class="lp-section">
+        <div class="ui-wrap nd-split">
+          <div>
+            <h2>One status page per client</h2>
+            <p class="muted">Tag a site with the client's name and it is on their page. Write an update during an outage, announce planned work ahead of time, and let them follow by feed or a live badge in their footer.</p>
+            <div class="lp-cta"><a class="ui-btn" href="#status/northwind"><i class="ic ic-status"></i>Open a live sample page</a></div>
+          </div>
+          <div class="lp-client" role="img" aria-label="Example of an update on a status page: found the cause, then resolved">
+            <article class="up"><header><h3>The online shop is slow</h3><span class="ui-badge good">Resolved</span></header>
+              <ol class="up-line"><li><time>15:10</time><p>Pages are fast again. Every order went through.</p></li><li><time>14:35</time><p>Cause found: a backup ran in working hours. We moved it to the night.</p></li><li><time>14:20</time><p>Pages load slowly for some visitors. We are on it.</p></li></ol></article>
           </div>
         </div>
       </section>
@@ -115,8 +121,9 @@
             <details><summary>What does the beacon collect?</summary><p>The page path, the site the visitor came from, the screen width, how long the page took to load, and up to 3 JavaScript error messages per page. No cookies, nothing stored in the browser, and it respects Do Not Track. Unique visitors are counted with a fingerprint whose secret changes every day; IP addresses are never stored.</p></details>
             <details><summary>How often do the robots check?</summary><p>Every site has its own rhythm: every 5, 15 or 30 minutes, hourly (24 check-ins a day, the default) or less often. While a site is down, the robots look every 5 minutes so you know the moment it&#x27;s back.</p></details>
             <details><summary>How will I hear about problems?</summary><p>Through playbooks. Every new account starts with &quot;email me when something breaks, and when it&#x27;s fixed&quot;. Add webhooks for Slack, Microsoft Teams, Discord or Zapier, a morning digest, or a recheck on a fresh connection before anyone is paged. False alarms stay rare: the robot checks its own connection before it counts a failure, and you choose after how many failures in a row (1, 2, 3 or 5) you hear about it.</p></details>
-            <details><summary>Can I try it before adding my own site?</summary><p>Yes. Sign up and you land in a sample fleet: eight fictional sites with outages, slow pages, an expiring certificate and a late backup, so you can see every feature working. Add your first site and the console becomes yours.</p></details>
-            <details><summary>Is it free?</summary><p>Yes, during early access: up to 50 sites and 50 heartbeats per account.</p></details>
+            <details><summary>Can I try it before adding my own site?</summary><p>Yes. Sign up and you land in a sample fleet: fictional sites on a handful of servers, with outages, slow pages, an expiring certificate and a late backup, so you can see every feature working. Add your first site and the console becomes yours.</p></details>
+            <details><summary>What happens when I update a server?</summary><p>Plan the work, once or every Sunday night. The robots keep checking and write down what they see, but nobody is alerted and the uptime stays clean. If you like, the clients' status pages announce it.</p></details>
+            <details><summary>Is it free?</summary><p anvil:dom-node="price_text">Yes, during early access: up to 50 sites, 25 status pages and 50 heartbeats per account.</p></details>
           </div>
         </div>
       </section>

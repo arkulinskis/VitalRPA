@@ -42,7 +42,7 @@ def items_for(sites, me=None):
         out.append(dict(base, kind="domain", label="Domain", date=C.iso(s["domain_expires"]), days=days,
                         detail=Probe.registrable_domain(host), error=s["domain_error"] or "",
                         group="none" if days is None else _group(days, None)))
-    out.sort(key=lambda i: (i["days"] is None, i["days"] if i["days"] is not None else 0, i["site"].lower()))
+    out.sort(key=lambda i: (i["days"] is None, i["days"] if i["days"] is not None else 0, str(i["site"]).lower()))
     return out
 
 

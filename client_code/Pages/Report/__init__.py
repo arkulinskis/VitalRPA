@@ -15,7 +15,7 @@ def _robots_meta(on):
         el.setAttribute("name", "robots")
         el.setAttribute("content", "noindex, nofollow")
         el.setAttribute("data-vr-report", "1")
-        doc.head.appendChild(el)
+        doc.getElementsByTagName("head")[0].appendChild(el)
     elif not on and el:
         el.remove()
 

@@ -21,7 +21,33 @@
     const tick = $('.au-card input[type=checkbox]'); if (tick && !tick.checked) tick.click();
     $$('.anvil-role-btn-block button').find((b) => /Create account/.test(b.textContent)).click();
     await until(() => location.hash === '#home' && window.UI_READY, 'home', 60000);
+    // own sites through "Add many sites", a client page with an update, and planned work
+    const button = (word) => $$('button').find((b) => b.textContent.trim().indexOf(word) === 0 && b.offsetParent);
+    const go = async (hash, ready) => { window.UI_READY = false; location.hash = hash; await until(() => window.UI_READY && ready(), hash, 60000); };
+    await go('#import', () => $('textarea'));
+    type($('textarea'), 'https://example.com, Maple Bakery, #maple\nhttps://www.example.org, Maple Orders, #maple\nexample.net, Harbor Dental, #harbor\nhttp://10.0.0.4, Office printer\nnot an address');
+    button('Read my list').click();
+    await until(() => button('Add 3 sites'), 'the preview', 60000);
     window.SEED = { home: '#home' };
+    button('Add 3 sites').click();
+    await until(() => location.hash === '#home' && $$('a.cn-row').length >= 3, 'own sites', 60000);
+    await go('#statuspage/new', () => button('Save'));
+    const box = $$('.pg-set input[type=text]');
+    type(box[0], 'Maple status'); type(box[1], 'maple-' + Date.now());
+    const pick = $('.pg-set .sp-pick-row input[type=checkbox]'); if (pick && !pick.checked) pick.click();
+    button('Save').click();
+    await until(() => /^#statuspage\/(?!new)/.test(location.hash) && button('Publish update'), 'saved page', 60000);
+    window.SEED.page = location.hash;
+    await sleep(500);
+    type($('.pg-write input[type=text]'), 'Orders are slow'); type($('.pg-write textarea'), 'We are looking into it. Next update at 15:00.');
+    button('Publish update').click();
+    await until(() => $('article.up'), 'the update', 60000);
+    await go('#maintenance', () => button('Plan work'));
+    button('Plan work').click();
+    await until(() => button('Plan it'), 'the dialog');
+    type($('.dlg input[type=text]'), 'Server move');
+    button('Plan it').click();
+    await until(() => $('.wk-row'), 'planned work', 60000);
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };
