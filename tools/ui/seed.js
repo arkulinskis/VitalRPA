@@ -46,6 +46,7 @@
     button('Plan work').click();
     await until(() => button('Plan it'), 'the dialog');
     type($('.dlg input[type=text]'), 'Server move');
+    const one = $('.dlg .sp-pick-row input[type=checkbox]'); if (one && !one.checked) one.click();
     button('Plan it').click();
     await until(() => $('.wk-row'), 'planned work', 60000);
     return window.SEED;
