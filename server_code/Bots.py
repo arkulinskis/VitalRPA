@@ -36,7 +36,7 @@ BOTS = [
     {"key": "heartbeat", "name": "Heartbeat watchdog", "icon": "heart", "cron": "*/5 * * * *", "every": "every 5 min",
      "does": "Notices when a backup, cron job or script misses its check-in."},
     {"key": "certs", "name": "Certificate & domain inspector", "icon": "lock", "cron": "0 6 * * *", "every": "daily 06:00 UTC",
-     "does": "Reads every HTTPS certificate and the domain registration, and warns 14 and 30 days before they expire."},
+     "does": "Reads every HTTPS certificate and the domain registration, and warns 14 and 30 days before they expire, or sooner when an automatic renewal is late."},
     {"key": "janitor", "name": "Janitor", "icon": "database", "cron": "0 6 * * *", "every": "daily 06:00 UTC",
      "does": "Deletes raw checks after 30 days, visitor fingerprints and free check-ups after 2 days. Daily totals stay."},
     {"key": "digest", "name": "Morning digest", "icon": "mail", "cron": "0 6 * * *", "every": "daily 06:00 UTC",

@@ -1368,3 +1368,10 @@ article.up header { display: flex; gap: 8px 10px; align-items: center; flex-wrap
 .anvil-role-rn-list > div { border: 0; border-top: 1px solid var(--c-line); border-radius: 0; background: none; overflow: visible; }
 .rn-row { padding: 12px 0; }
 .ui .rn-h { font-family: inherit; font-size: 1.05rem; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--c-ink); }
+.hz-axis span { white-space: nowrap; }
+.hz-flag b { background: var(--c-bg); padding: 0 4px; margin: 0 -4px; z-index: 1; }
+.ck-form > :nth-child(3) { align-self: stretch; }
+.ck-form > :nth-child(3), .ck-form .anvil-role-btn { display: flex; align-items: stretch; }
+.ck-form .anvil-role-btn > button { height: auto; margin: 0; }
+.ui .ui-empty { border-width: 1px 0 0; border-style: solid; border-radius: 0; background: none; }
+.anvil-role-bt-robots > div { column-gap: 32px; }
