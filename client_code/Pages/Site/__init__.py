@@ -56,6 +56,7 @@ class Site(SiteTemplate):
             b.className = "ui-badge"
             b.textContent = "#" + t
             tags.appendChild(b)
+        self._rack(s)
         self.inspect_button.visible = self.pause_button.visible = can
         self.pause_button.text = "Resume" if s["paused"] else "Pause"
         self.pause_button.role = ["btn", "ic-play" if s["paused"] else "ic-pause"]
@@ -68,6 +69,22 @@ class Site(SiteTemplate):
         n["err_count"].textContent = str(errs)
         n["err_count"].hidden = not errs
         self._show_tab()
+
+    def _rack(self, s):
+        """Planned work now, and which of your other sites share this site's server."""
+        box, doc, r = self.dom_nodes["rack"], window.document, s.get("rack") or {}
+        box.textContent = ""
+        if s.get("work"):
+            box.append("Planned work until %s: checks go on, alerts stay quiet. " % window.VR.localTime(s["work"]["end"]))
+        if r.get("shared"):
+            box.append("On %s" % r["name"] + (", together with " if r["others"] else "."))
+            for i, o in enumerate(r["others"][:6]):
+                a = doc.createElement("a")
+                a.textContent = o["name"] + (" (%s)" % vr.STATUS.get(o["status"], o["status"]).lower() if o["status"] in ("down", "slow", "retrying") else "")
+                a.setAttribute("href", router.href("site", o["id"]))
+                box.append(a, ", " if i < min(len(r["others"]), 6) - 1 else ".")
+        elif r.get("known"):
+            box.append("Behind %s, so its real server is hidden. Name it in Settings to see it with its neighbours." % r["name"] if s["can_edit"] else "Behind %s." % r["name"])
 
     def _show_tab(self):
         self.body.clear()
@@ -105,7 +122,7 @@ class Site(SiteTemplate):
         if not r:
             return
         x = r["result"]
-        if x.get("state") == "fail":
+        if x.get("state") in ("fail", "maintenance", "blocked"):
             state.toast("Check failed: " + (x.get("problem") or "no answer"), "error")
         else:
             state.toast("HTTP %s in %s%s" % (x.get("code"), vr.ms(x.get("ms")), " (slow)" if x.get("state") == "slow" else ""), "ok")

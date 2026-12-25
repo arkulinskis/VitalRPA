@@ -9,7 +9,7 @@ import json
 
 from anvil.js import window
 
-STATUS = {"up": "Up", "slow": "Slow", "retrying": "Retrying", "down": "Down", "paused": "Paused", "pending": "Pending"}
+STATUS = {"up": "Up", "slow": "Slow", "retrying": "Retrying", "down": "Down", "paused": "Paused", "maintenance": "Planned work", "blocked": "Robots blocked", "pending": "Pending"}
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 DASH = "—"
 

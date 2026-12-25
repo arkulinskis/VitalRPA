@@ -1,0 +1,37 @@
+<anvil-form layout="VitalRPA.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap">
+      <a class="st-back" href="#home"><i class="ic ic-back"></i>Console</a>
+      <div class="nd-split bk-split">
+        <div>
+          <anvil-component type="Label" name="title" prop:text="Add many sites" prop:role='["page-title"]'></anvil-component>
+          <p class="bk-lead">Moving from another monitor, or a new client with a dozen sites? Paste the list. You see every line before anything is added.</p>
+          <ul class="bk-how">
+            <li><code>example.com</code> one address per line is enough</li>
+            <li><code>example.com, Client shop, #acme</code> name and tag if you have them</li>
+            <li>A CSV export from UptimeRobot, Better Stack or a spreadsheet: any file with a URL column</li>
+          </ul>
+          <anvil-component type="Label" name="plan_line" prop:role='["cn-sub"]'></anvil-component>
+          <a class="bk-more" href="#import" anvil:name="more_link" anvil:on-dom:click="self.more_click">See the Agency pack</a>
+        </div>
+        <div class="ui-stack">
+          <label class="ui-field"><span>Your list</span><anvil-component type="TextArea" name="list_box" prop:height="220" prop:placeholder="https://shop.example.com, Coffee shop, #acme&#10;https://www.example.org&#10;blog.example.net"></anvil-component></label>
+          <div class="ui-row between">
+            <anvil-component type="FileLoader" name="file_loader" prop:text="Open a CSV file" prop:file_types=".csv,.txt,text/csv,text/plain" prop:role='["bk-file"]'></anvil-component>
+            <anvil-component type="Button" name="read_button" prop:text="Read my list" prop:role='["btn", "btn-primary", "ic-eye"]'></anvil-component>
+          </div>
+          <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+        </div>
+      </div>
+      <section class="bk-result" anvil:name="result">
+        <div class="bk-bar">
+          <anvil-component type="Label" name="count_line" prop:role='["bk-count"]'></anvil-component>
+          <div class="ui-field"><span>Check every</span><anvil-component type="DropDown" name="interval_box"></anvil-component></div>
+          <label class="ui-field"><span>Tag them all <em>(optional)</em></span><anvil-component type="TextBox" name="tag_box" prop:placeholder="client-a"></anvil-component></label>
+          <anvil-component type="Button" name="add_button" prop:text="Add sites" prop:role='["btn", "btn-primary", "ic-robot"]'></anvil-component>
+        </div>
+        <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="VitalRPA.Items.BulkRow" prop:role='["bk-rows"]'></anvil-component>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

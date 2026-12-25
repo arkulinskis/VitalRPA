@@ -5,7 +5,7 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import auth, router, state, vr
+from ... import auth, lifetime, router, state, vr
 
 THEMES = ["auto", "light", "dark"]
 
@@ -44,6 +44,7 @@ class Shell(ShellTemplate):
             self.avatar_button.text = state.initials(me.get("name"))
             self.menu_name.text = me.get("name") or ""
             self.menu_email.text = me.get("email") or ""
+            self.pack_link.visible = lifetime.gate_on()
             self.admin_link.visible = bool(me.get("is_admin"))
         self._show_theme()
         self._clock(None)
@@ -96,6 +97,10 @@ class Shell(ShellTemplate):
         t = state.theme()
         for name, el in zip(THEMES, [self.theme_auto, self.theme_light, self.theme_dark]):
             el.classes["on"] = name == t
+
+    def pack_click(self, event):
+        self.menu.visible = False
+        lifetime.offer()
 
     def feedback_click(self, event):
         self.menu.visible = False

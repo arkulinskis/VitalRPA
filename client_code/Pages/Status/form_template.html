@@ -14,20 +14,25 @@
             <anvil-component type="Label" name="meta_line" prop:role='["sp-meta"]'></anvil-component>
             <anvil-component type="Label" name="intro" prop:role='["sp-intro"]'></anvil-component>
           </div>
-          <a class="ui-btn sm" href="#statuspage" anvil:name="edit_link"><i class="ic ic-edit"></i>Edit</a>
+          <div class="ui-row"><a class="ui-btn sm" target="_blank" rel="noopener" anvil:name="feed_link"><i class="ic ic-radar"></i>Follow by feed</a><a class="ui-btn sm" href="#statuspage" anvil:name="edit_link"><i class="ic ic-edit"></i>Edit</a></div>
         </div>
         <p class="ui-note" anvil:name="private_note"><i class="ic ic-lock"></i> Only you can see this page until you make it public.</p>
         <div class="sp-banner" anvil:dom-node="banner" role="status"><span class="vr-led" anvil:dom-node="banner_led"></span><span anvil:dom-node="banner_text"></span></div>
+        <anvil-component type="RepeatingPanel" name="plan_panel" prop:item_template="VitalRPA.Items.PlannedRow" prop:role='["sp-plans"]'></anvil-component>
+        <section class="sp-news" anvil:name="updates_part">
+          <h2>Updates from the team</h2>
+          <anvil-component type="RepeatingPanel" name="updates_panel" prop:item_template="VitalRPA.Items.UpdateCard" prop:role='["up-list"]'></anvil-component>
+        </section>
         <div class="sp-sites" anvil:name="sites_part">
           <anvil-component type="RepeatingPanel" name="sites_panel" prop:item_template="VitalRPA.Items.StatusSite"></anvil-component>
         </div>
         <div class="ui-empty" anvil:name="no_sites"><p>No services on this page yet.</p></div>
         <section class="sp-inc">
-          <h2>Past 14 days</h2>
+          <h2>What the robots saw in the past 14 days</h2>
           <anvil-component type="RepeatingPanel" name="inc_panel" prop:item_template="VitalRPA.Items.StatusIncident"></anvil-component>
           <p class="muted" anvil:name="no_inc">No incidents in the past 14 days.</p>
         </section>
-        <p class="sp-power">Updated <span anvil:dom-node="updated"></span> UTC · checked around the clock by <a href="#landing">VitalRPA</a> robots</p>
+        <p class="sp-power">Updated <span anvil:dom-node="updated"></span> UTC<span anvil:dom-node="power"> · checked around the clock by <a href="#landing">VitalRPA</a> robots</span></p>
       </div>
     </div>
   </anvil-block>

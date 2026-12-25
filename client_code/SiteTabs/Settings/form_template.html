@@ -7,11 +7,14 @@
       <div class="ui-field"><span>Check every</span><anvil-component type="DropDown" name="interval_box"></anvil-component></div>
       <label class="ui-field"><span>Slow above (ms)</span><anvil-component type="TextBox" name="slow_box" prop:type="number"></anvil-component></label>
       <label class="ui-field"><span>Text that must be on the page</span><anvil-component type="TextBox" name="keyword_box" prop:placeholder="optional"></anvil-component></label>
+      <label class="ui-field"><span>Text that must not appear <em>(optional)</em></span><anvil-component type="TextBox" name="forbid_box" prop:placeholder="e.g. Out of stock"></anvil-component></label>
       <label class="ui-field"><span>Expected HTTP status <em>(blank = any 2xx/3xx)</em></span><anvil-component type="TextBox" name="status_box" prop:type="number"></anvil-component></label>
       <label class="ui-field"><span>Silence alarm <em>(hours without visitors, 0 = off)</em></span><anvil-component type="TextBox" name="quiet_box" prop:type="number"></anvil-component></label>
       <label class="ui-field"><span>Tags <em>(comma separated)</em></span><anvil-component type="TextBox" name="tags_box"></anvil-component></label>
+      <label class="ui-field"><span>Hosted on <em>(your name for the server)</em></span><anvil-component type="TextBox" name="host_box" prop:placeholder="e.g. Hetzner web-1"></anvil-component></label>
       <div class="ui-field"><span>Alert after <em>(failed checks in a row, 2 min apart)</em></span><anvil-component type="DropDown" name="confirm_box"></anvil-component></div>
     </div>
+    <p class="ui-hint" anvil:dom-node="host_hint"></p>
     <div class="ui-row end st-save"><anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component></div>
   </div>
   <div class="st-card st-danger">

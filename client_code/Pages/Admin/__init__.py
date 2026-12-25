@@ -57,6 +57,11 @@ class Admin(AdminTemplate):
         self.runs_head.visible = bool(d["runs"])
         self.no_runs.visible = not d["runs"]
 
+    @handle("sales_button", "click")
+    def sales_button_click(self, **event_args):
+        from ...Dialogs.LifetimeSales import LifetimeSales
+        alert(LifetimeSales(), buttons=[], role="app-dialog", large=True)
+
     @handle("pause_button", "click")
     def pause_button_click(self, **event_args):
         if state.call("admin_set_bots_paused", not self._paused):

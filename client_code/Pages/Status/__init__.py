@@ -5,9 +5,9 @@ from anvil.js import window
 from ._anvil_designer import StatusTemplate
 from ... import router, state, vr
 
-TEXT = {"operational": "All systems operational", "degraded": "Some systems are slow", "maintenance": "Scheduled maintenance",
+TEXT = {"operational": "All systems operational", "degraded": "Some systems are slow", "maintenance": "Planned work in progress",
         "outage": "Part of the service is down"}
-LED = {"operational": "up", "degraded": "slow", "maintenance": "paused", "outage": "down"}
+LED = {"operational": "up", "degraded": "slow", "maintenance": "maintenance", "outage": "down"}
 
 
 class Status(StatusTemplate):
@@ -39,6 +39,14 @@ class Status(StatusTemplate):
         self.sites_panel.items = p["sites"]
         self.sites_part.visible = bool(p["sites"])
         self.no_sites.visible = not p["sites"]
+        self.plan_panel.items = p.get("planned") or []
+        self.updates_panel.items = p.get("updates") or []
+        self.updates_part.visible = bool(p.get("updates"))
+        state.set_attr(self.feed_link, "href", "%sstatus.rss?p=%s" % (p.get("api") or "", p["slug"]))
+        self.feed_link.visible = bool(p.get("public"))
+        n["power"].hidden = not p.get("branded", True)
+        if p.get("mine"):
+            state.set_attr(self.edit_link, "href", router.href("statuspage", p["id"]))
         self.inc_panel.items = p["incidents"]
         self.no_inc.visible = not p["incidents"]
         n["updated"].textContent = vr.stamp(p.get("updated"))

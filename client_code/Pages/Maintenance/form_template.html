@@ -1,0 +1,21 @@
+<anvil-form layout="VitalRPA.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap wk">
+      <a class="st-back" href="#home" anvil:name="back_link"><i class="ic ic-back"></i>Console</a>
+      <div class="ui-page-head">
+        <div>
+          <anvil-component type="Label" name="title" prop:text="Planned work" prop:role='["page-title"]'></anvil-component>
+          <p class="muted wk-lead">Updating a server on Sunday night? Say so here. The robots keep looking, your phone stays quiet, and your customers read about it on their status page first.</p>
+        </div>
+        <anvil-component type="Button" name="add_button" prop:text="Plan work" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+      </div>
+      <p class="ui-note" anvil:name="sample_note">This is the sample fleet's plan. Add your own site to plan your own work.</p>
+      <anvil-component type="RepeatingPanel" name="windows_panel" prop:item_template="VitalRPA.Items.WorkRow" prop:role='["wk-rows"]'></anvil-component>
+      <div class="ui-empty" anvil:name="empty">
+        <i class="ic ic-calendar"></i>
+        <h2>Nothing planned</h2>
+        <p>One evening, or every Sunday at 02:00: plan it once and forget about it.</p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

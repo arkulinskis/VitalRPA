@@ -19,7 +19,9 @@ PAGES = {
     "site": ("user", "Site"),
     "incidents": ("user", "Incidents"),
     "bots": ("user", "Robots"),
-    "statuspage": ("user", "Status page"),
+    "statuspage": ("user", "Status pages"),
+    "import": ("user", "Add many sites"),
+    "maintenance": ("user", "Planned work"),
     "status": (None, "Status"),
     "checkup": (None, "Free website check-up"),
     "report": (None, "Client report"),
@@ -29,7 +31,7 @@ PAGES = {
     "admin": ("admin", "Admin"),
 }
 NAV = [("home", "Console", "pulse"), ("incidents", "Incidents", "bell"), ("bots", "Robots", "robot"),
-       ("statuspage", "Status page", "status")]
+       ("statuspage", "Status pages", "status")]
 APP_NAME = "VitalRPA"
 _r: dict = {"after": "", "listening": False, "page": None}
 
@@ -69,6 +71,12 @@ def _form(name):
     if name == "report":
         from .Pages.Report import Report
         return Report
+    if name == "import":
+        from .Pages.Import import Import
+        return Import
+    if name == "maintenance":
+        from .Pages.Maintenance import Maintenance
+        return Maintenance
     if name == "reports":
         from .Pages.Reports import Reports
         return Reports

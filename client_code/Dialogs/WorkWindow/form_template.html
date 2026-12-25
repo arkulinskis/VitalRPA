@@ -1,0 +1,23 @@
+<div class="ui dlg">
+  <anvil-component type="Label" name="heading" prop:text="Plan work" prop:role='["dlg-title"]'></anvil-component>
+  <p class="muted">The robots keep checking during the work. They write down what they see, but nobody is alerted and your uptime stays clean.</p>
+  <div class="ui-stack">
+    <label class="ui-field"><span>What happens</span><anvil-component type="TextBox" name="title_box" prop:placeholder="Server move"></anvil-component></label>
+    <div class="as-grid">
+      <label class="ui-field"><span>Starts <em>(your time)</em></span><input type="datetime-local" anvil:dom-node="starts"></label>
+      <div class="ui-field"><span>Takes</span><anvil-component type="DropDown" name="length_box"></anvil-component></div>
+    </div>
+    <div class="as-grid">
+      <div class="ui-field"><span>Repeats</span><anvil-component type="DropDown" name="repeat_box"></anvil-component></div>
+      <div class="ui-field"><span>For</span><anvil-component type="DropDown" name="scope_box"></anvil-component></div>
+    </div>
+    <div class="ui-field" anvil:name="picks_part"><span>Which sites</span><anvil-component type="RepeatingPanel" name="picks_panel" prop:item_template="VitalRPA.Items.SitePick" prop:role='["sp-pick"]'></anvil-component></div>
+    <anvil-component type="CheckBox" name="public_box" prop:text="Announce it on the status pages that show these sites"></anvil-component>
+    <label class="ui-field" anvil:name="note_part"><span>A line for your customers <em>(optional)</em></span><anvil-component type="TextBox" name="note_box" prop:placeholder="Pages may be slow for a few minutes."></anvil-component></label>
+    <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+    <div class="ui-row end">
+      <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="save_button" prop:text="Plan it" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+    </div>
+  </div>
+</div>

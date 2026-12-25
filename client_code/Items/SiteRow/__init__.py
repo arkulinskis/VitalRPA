@@ -13,12 +13,13 @@ class SiteRow(SiteRowTemplate):
     def __init__(self, **properties):
         super().__init__(**properties)
         s, n = self.item, self.dom_nodes
+        n["head"].textContent, n["head"].hidden = s.get("head") or "", not s.get("head")
         down = s["status"] in ("down", "retrying")
         n["row"].setAttribute("href", router.href("site", s["id"]))
         n["row"].classList.toggle("cn-paused", bool(s["paused"]))
-        n["led"].className = "vr-led s-" + (s["status"] or "pending")
+        n["led"].className = "vr-led s-" + ("maintenance" if s.get("work") and not down and not s["paused"] else s["status"] or "pending")
         n["name"].textContent = s["name"]
-        n["host"].textContent = s["host"] + ((" \u00b7 " + (s.get("last_error") or "down")) if down else " \u00b7 paused" if s["paused"] else "")
+        n["host"].textContent = s["host"] + ((" \u00b7 " + (s.get("last_error") or "down")) if down else " \u00b7 paused" if s["paused"] else " \u00b7 planned work" if s.get("work") else " \u00b7 the site's firewall blocks the robots" if s["status"] == "blocked" else "")
         n["up30"].textContent = vr.pct(s.get("up30"))
         n["resp"].textContent = str(s.get("last_code") or "ERR") if down else vr.ms(s.get("avg_ms"))
         n["resp"].classList.toggle("bad", down)

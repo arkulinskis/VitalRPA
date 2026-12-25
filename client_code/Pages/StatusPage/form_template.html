@@ -1,42 +1,86 @@
 <anvil-form layout="VitalRPA.Layouts.Shell">
   <anvil-block slot="content">
     <div class="ui-wrap">
+      <a class="st-back" href="#statuspage" anvil:name="back_link"><i class="ic ic-back"></i>Status pages</a>
       <div class="ui-page-head">
         <div>
-          <anvil-component type="Label" name="title" prop:text="Status page" prop:role='["page-title"]'></anvil-component>
-          <p class="muted">Tell your customers first: a public page with the state of your sites and 90 days of uptime. Share it before people start emailing you.</p>
+          <anvil-component type="Label" name="title" prop:text="Status pages" prop:role='["page-title"]'></anvil-component>
+          <p class="muted wk-lead" anvil:dom-node="lead"></p>
         </div>
-        <a class="ui-btn" href="#statuspage" anvil:name="open_link"><i class="ic ic-external"></i>Open my page</a>
+        <div class="ui-row">
+          <a class="ui-btn" href="#statuspage" anvil:name="open_link"><i class="ic ic-external"></i>Open the page</a>
+          <a class="ui-btn primary" href="#statuspage/new" anvil:name="new_link" anvil:on-dom:click="self.new_click"><i class="ic ic-plus"></i>New page</a>
+        </div>
       </div>
-      <div class="sp-ed">
-        <div class="ui-card ui-stack">
-          <div class="ui-field"><span>Address</span>
-            <div class="sp-addr"><span aria-hidden="true">…#status/</span><anvil-component type="TextBox" name="slug_box"></anvil-component></div>
-            <p class="ui-hint">Lowercase letters, digits and dashes.</p>
-          </div>
-          <label class="ui-field"><span>Title</span><anvil-component type="TextBox" name="title_box"></anvil-component></label>
-          <label class="ui-field"><span>A line for your visitors <em>(optional)</em></span>
-            <anvil-component type="TextArea" name="intro_box" prop:placeholder="We check our services every few minutes. Subscribe to our newsletter for maintenance notices." prop:height="90"></anvil-component>
-          </label>
-          <div class="ui-field"><span>Sites on the page</span>
-            <anvil-component type="RepeatingPanel" name="picks_panel" prop:item_template="VitalRPA.Items.SitePick" prop:role='["sp-pick"]'></anvil-component>
-            <p class="muted small" anvil:name="no_sites">Add a site in the console first.</p>
-            <p class="ui-hint">Visitors see the names you gave the sites, never their addresses.</p>
-          </div>
-          <anvil-component type="CheckBox" name="public_box" prop:text="Public: anyone with the link can see it"></anvil-component>
-          <div class="ui-row end"><anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component></div>
+
+      <div anvil:name="list_part">
+        <anvil-component type="RepeatingPanel" name="pages_panel" prop:item_template="VitalRPA.Items.PageRow" prop:role='["pg-rows"]'></anvil-component>
+        <div class="ui-empty" anvil:name="empty">
+          <i class="ic ic-status"></i>
+          <h2>Tell your customers first</h2>
+          <p>A public page with the state of your sites, 90 days of uptime, planned work and your own updates. Share it before people start emailing you.</p>
+          <div class="ui-row pg-empty"><a class="ui-btn primary" href="#statuspage/new"><i class="ic ic-plus"></i>Make a page</a><a class="ui-btn" href="#status/northwind" anvil:name="sample_link"><i class="ic ic-eye"></i>See a sample</a></div>
         </div>
-        <div class="ui-card">
-          <h2 class="card-h">What visitors see</h2>
-          <ul class="sp-why muted">
-            <li>One line: all good, slow, maintenance or down.</li>
-            <li>Each site with 90 days of daily uptime.</li>
-            <li>Outages from the last 14 days and how they ended.</li>
-            <li>Nothing else: no addresses, no notes, no traffic.</li>
-          </ul>
-          <a class="ui-btn sm" href="#status/northwind" anvil:name="sample_link"><i class="ic ic-eye"></i>See a sample page</a>
-          <p class="small faint sp-link">Your link: <span class="mono"><span anvil:dom-node="base"></span><b anvil:dom-node="slug"></b></span></p>
-        </div>
+      </div>
+
+      <div class="pg-ed" anvil:name="edit_part">
+        <section class="pg-news" anvil:name="news_part">
+          <h2 class="pg-h">Updates</h2>
+          <p class="muted">What your customers want during an outage: what you know, and when they hear more. Write plainly; one sentence is fine.</p>
+          <div class="pg-write">
+            <anvil-component type="Label" name="write_head" prop:role='["pg-write-h"]'></anvil-component>
+            <label class="ui-field" anvil:name="up_title_part"><span>Title</span><anvil-component type="TextBox" name="up_title" prop:placeholder="The online shop is slow"></anvil-component></label>
+            <div class="ui-seg pg-states" role="group" aria-label="Where things stand">
+              <button type="button" data-st="investigating" anvil:name="st_investigating" anvil:on-dom:click="self.state_click">Investigating</button>
+              <button type="button" data-st="identified" anvil:name="st_identified" anvil:on-dom:click="self.state_click">Cause found</button>
+              <button type="button" data-st="monitoring" anvil:name="st_monitoring" anvil:on-dom:click="self.state_click">Watching the fix</button>
+              <button type="button" data-st="resolved" anvil:name="st_resolved" anvil:on-dom:click="self.state_click">Resolved</button>
+              <button type="button" data-st="notice" anvil:name="st_notice" anvil:on-dom:click="self.state_click">Just a notice</button>
+            </div>
+            <label class="ui-field"><span>Message</span><anvil-component type="TextArea" name="up_text" prop:height="90" prop:placeholder="Pages load slowly for some visitors. Orders still go through. Next update at 15:00."></anvil-component></label>
+            <div class="ui-row end">
+              <anvil-component type="Button" name="up_cancel" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+              <anvil-component type="Button" name="up_button" prop:text="Publish update" prop:role='["btn", "btn-primary", "ic-send"]'></anvil-component>
+            </div>
+          </div>
+          <anvil-component type="RepeatingPanel" name="updates_panel" prop:item_template="VitalRPA.Items.UpdateCard" prop:role='["up-list"]'></anvil-component>
+        </section>
+
+        <section class="pg-set">
+          <h2 class="pg-h">The page</h2>
+          <div class="ui-stack">
+            <label class="ui-field"><span>Title</span><anvil-component type="TextBox" name="title_box"></anvil-component></label>
+            <div class="ui-field"><span>Address</span>
+              <div class="sp-addr"><span aria-hidden="true">…#status/</span><anvil-component type="TextBox" name="slug_box"></anvil-component></div>
+              <p class="ui-hint">Lowercase letters, digits and dashes.</p>
+            </div>
+            <label class="ui-field"><span>A line for your visitors <em>(optional)</em></span><anvil-component type="TextArea" name="intro_box" prop:placeholder="We check our services every few minutes." prop:height="80"></anvil-component></label>
+            <div class="ui-field"><span>One client's sites, kept up to date</span><anvil-component type="DropDown" name="tag_box"></anvil-component><p class="ui-hint">Every site with that tag is on the page, also the ones you add later.</p></div>
+            <div class="ui-field"><span>Sites on the page</span>
+              <anvil-component type="RepeatingPanel" name="picks_panel" prop:item_template="VitalRPA.Items.SitePick" prop:role='["sp-pick"]'></anvil-component>
+              <p class="muted small" anvil:name="no_sites">Add a site in the console first.</p>
+              <p class="ui-hint">Visitors see the names you gave the sites, never their addresses.</p>
+            </div>
+            <anvil-component type="CheckBox" name="public_box" prop:text="Public: anyone with the link can see it"></anvil-component>
+            <div class="pg-brand"><anvil-component type="CheckBox" name="brand_box" prop:text="Hide “checked by VitalRPA”"></anvil-component><span class="ui-badge brand" anvil:name="brand_lock">Agency pack</span></div>
+            <div class="ui-row between">
+              <anvil-component type="Button" name="delete_button" prop:text="Delete page" prop:role='["btn", "btn-ghost", "btn-danger", "ic-trash"]'></anvil-component>
+              <anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+            </div>
+          </div>
+        </section>
+
+        <section class="pg-share" anvil:name="share_part">
+          <h2 class="pg-h">Share it</h2>
+          <p class="muted" anvil:name="share_wait">Make the page public to use the badge and the feed.</p>
+          <div anvil:name="share_live">
+            <div class="pg-badge"><img anvil:dom-node="badge_img" alt="Live status badge" height="24"><span class="muted small">A live badge for the footer of a website. It follows the page: uptime when all is well, or what's wrong.</span></div>
+            <div class="ui-field"><span>Show</span><anvil-component type="DropDown" name="badge_box"></anvil-component></div>
+            <div class="vr-copybox"><pre anvil:dom-node="badge_code"></pre><anvil-component type="Button" name="copy_badge" prop:text="Copy" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component></div>
+            <p class="ui-hint pg-rss">Feed for Slack, Teams or a feed reader:</p>
+            <div class="vr-copybox"><pre anvil:dom-node="rss_url"></pre><anvil-component type="Button" name="copy_rss" prop:text="Copy" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component></div>
+          </div>
+        </section>
       </div>
     </div>
   </anvil-block>

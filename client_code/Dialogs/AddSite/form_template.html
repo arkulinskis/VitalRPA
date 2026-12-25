@@ -18,6 +18,7 @@
         <label class="ui-field"><span>Text that must be on the page <em>(catches blank or hacked pages)</em></span>
           <anvil-component type="TextBox" name="keyword_box" prop:placeholder="e.g. Add to cart"></anvil-component>
         </label>
+        <label class="ui-field"><span>Text that must not appear <em>(WordPress database errors are caught anyway)</em></span><anvil-component type="TextBox" name="forbid_box" prop:placeholder="e.g. Out of stock"></anvil-component></label>
         <div class="as-grid">
           <label class="ui-field"><span>Expected status <em>(blank = any 2xx/3xx)</em></span>
             <anvil-component type="TextBox" name="status_box" prop:type="number" prop:placeholder="200"></anvil-component>
@@ -29,6 +30,7 @@
         <label class="ui-field"><span>Tags <em>(comma separated)</em></span>
           <anvil-component type="TextBox" name="tags_box" prop:placeholder="client-a, shop"></anvil-component>
         </label>
+        <label class="ui-field"><span>Hosted on <em>(your name for the server)</em></span><anvil-component type="TextBox" name="host_box" prop:placeholder="e.g. Hetzner web-1"></anvil-component></label>
         <div class="ui-field"><span>Alert after <em>(fewer false alarms)</em></span>
           <anvil-component type="DropDown" name="confirm_box"></anvil-component>
         </div>
