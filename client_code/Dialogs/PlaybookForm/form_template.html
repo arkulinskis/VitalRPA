@@ -20,6 +20,10 @@
         <div class="pb-act">
           <anvil-component type="CheckBox" name="recheck_on" prop:text="Recheck on a fresh connection and note the result on the incident"></anvil-component>
         </div>
+        <div class="pb-act">
+          <anvil-component type="CheckBox" name="repeat_on" prop:text="Remind me until someone presses “I'm on it” (3 times at most)"></anvil-component>
+          <anvil-component type="DropDown" name="repeat_box"></anvil-component>
+        </div>
       </div>
     </div>
     <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>

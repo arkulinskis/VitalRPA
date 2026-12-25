@@ -214,6 +214,10 @@ def bot_tick():
         return "paused"
     # the uptime sweep last: it may stay a few minutes for a second look
     out = [run_bot(k, SWEEPS[k]) for k in ("heartbeat", "silence")]
+    try:
+        Alerts.remind()
+    except Exception as e:  # noqa: BLE001 - reminders never stop the checks
+        print("reminders failed: %r" % (e,))
     return out + [run_bot("uptime", lambda: sweep_uptime(second_look=True))]
 
 

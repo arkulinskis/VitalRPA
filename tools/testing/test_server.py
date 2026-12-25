@@ -498,6 +498,27 @@ NEXT.update(code=200, challenge=None, broken="Error establishing a database conn
 assert MON.run_check(two[0])["state"] == "fail"
 NEXT["broken"] = None
 p2 = ok(call("save_status_page", {"slug": "acme-status", "title": "Acme", "tag": "bulk", "site_ids": [], "public": True}))["id"]
+# reminders until someone is on it: once per interval, one message for both sites, never more than three, stopped by "I'm on it"
+bad(call("save_playbook", {"name": "Only remind", "trigger": "down", "actions": [{"type": "repeat", "after": 15}]}))
+rp = ok(call("save_playbook", {"name": "Remind", "trigger": "down", "actions": [{"type": "email", "to": ""}, {"type": "repeat", "after": 15}]}))["playbook"]
+AL, pair = M["Alerts"], [T.incidents.get(site=x, kind="down", resolved=None) for x in two]
+for r in T.incidents.search(owner=ana, resolved=None):
+    if r not in pair:
+        r["acked"] = True
+E.OUTBOX.clear()
+assert AL.remind() == 0 and not E.OUTBOX
+for r in pair:
+    r["started"] = r["started"] - dt.timedelta(minutes=16)
+assert AL.remind() == 2 and len(E.OUTBOX) == 1 and "Nobody is on it yet" in E.OUTBOX[0]["subject"], E.OUTBOX
+assert AL.remind() == 0, "not twice in the same interval"
+for r in pair:
+    r["started"] = r["started"] - dt.timedelta(hours=5)
+assert [AL.remind() for _ in range(4)] == [2, 2, 0, 0], "three at most"
+for r in pair:
+    r["notes"] = []
+ok(call("ack_incident", pair[0].get_id()))
+assert AL.remind() == 1
+ok(call("delete_playbook", rp["id"]))
 inc = ok(call("add_incident_note", next(i["id"] for i in call("list_incidents")["incidents"] if i["kind"] == "down" and i["site_id"] == two[1].get_id()), "Seen"))["incident"]
 dr = ok(call("draft_for_incident", inc["id"]))
 assert [p["id"] for p in dr["pages"]] == [p2] and two[1]["name"] in dr["title"] and not T.status_updates.search(page=T.status_pages.get(slug="acme-status")), dr

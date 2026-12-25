@@ -26,6 +26,10 @@ class PlaybookForm(PlaybookFormTemplate):
         self.hook_on.checked = "webhook" in acts
         self.hook_box.text = (acts.get("webhook") or {}).get("url") or ""
         self.recheck_on.checked = "recheck" in acts
+        self.repeat_on.checked = "repeat" in acts
+        self.repeat_box.items = [("Every %d minutes" % m, m) for m in (15, 30, 60)]
+        self.repeat_box.selected_value = (acts.get("repeat") or {}).get("after") or 15
+        state.set_control_attr(self.repeat_box, "aria-label", "How often to remind")
         state.set_control_attr(self.trigger_box, "aria-label", "When")
         state.set_control_attr(self.site_box, "aria-label", "On")
         state.set_control_attr(self.email_box, "aria-label", "Email to")
@@ -48,6 +52,8 @@ class PlaybookForm(PlaybookFormTemplate):
             actions.append({"type": "webhook", "url": self.hook_box.text or ""})
         if self.recheck_on.checked:
             actions.append({"type": "recheck"})
+        if self.repeat_on.checked and self.trigger_box.selected_value != "recovered":
+            actions.append({"type": "repeat", "after": self.repeat_box.selected_value})
         data = {"id": self.pb_id, "name": self.name_box.text or "", "trigger": self.trigger_box.selected_value,
                 "site_id": self.site_box.selected_value or None, "actions": actions}
         self.save_button.enabled = False

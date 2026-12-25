@@ -730,7 +730,7 @@ html.ui-modal-open { overflow: hidden; }
 .bt-lrow .did .ic { width: 14px; height: 14px; }
 .bt-lrow .res.bad { color: var(--c-bad); }
 .pb-acts { display: grid; gap: 10px; }
-.pb-act { border: 1px solid var(--c-line); border-radius: 6px; padding: 10px 12px; display: grid; gap: 8px; }
+.pb-act { border-top: 1px solid var(--c-line); padding: 10px 0 2px; display: grid; gap: 8px; }
 @media (max-width: 720px) {
   .bt-pb { grid-template-columns: auto 1fr; }
   .bt-pb .bt-btns { grid-column: 1 / -1; }

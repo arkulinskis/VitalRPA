@@ -4,6 +4,7 @@ A playbook = a trigger (an incident kind, "recovered" or "any") + optionally one
   email   {type, to}    to = "" means the owner's alert address
   webhook {type, url}   POSTs JSON with "text" (Slack, Teams, Google Chat) and "content" (Discord)
   recheck {type}        the robot loads the site again right away on a fresh connection and writes the result as a note
+  repeat  {type, after} nobody pressed "I'm on it" after so many minutes: the email and webhook go out again, REPEATS times at most
 One outage, one alert: while a robot sweep runs, "down" and "recovered" are held (hold / release) and sites that failed in
 the same sweep go out as ONE message per playbook, which names the server if they share one (Racks).
 Every action is written to actions_log. Sample-fleet playbooks only pretend (nothing is sent).
@@ -32,6 +33,8 @@ TRIGGERS = [
 ]
 TRIGGER_KEYS = {k for k, _ in TRIGGERS}
 ACTION_TYPES = ("email", "webhook", "recheck")
+REPEAT_AFTER = (15, 30, 60)
+REPEATS = 3
 MAX_ACTIONS_PER_HOUR = 60
 MAX_PLAYBOOKS = 30
 
@@ -132,16 +135,53 @@ def _message_together(incidents, trigger, playbook_name):
     return "%d sites%s" % (n, " on " + server if server else ""), head, "\n".join(lines)
 
 
-def run_together(pb, incidents, trigger):
+def run_together(pb, incidents, trigger, again=False):
     """One playbook, several sites of the same sweep: one email and one webhook call; rechecks stay per site."""
     subject, head, text = _message_together(incidents, trigger, pb["name"])
-    for a in pb["actions"] or []:
+    if again:
+        head, text = _again(head, text)
+    for a in _doing(pb, again):
         if a.get("type") == "recheck":
             for i in incidents[:10]:
                 _run_action(a, pb, i, _subject(i), head, text)
         else:
             _run_action(a, pb, incidents[0], subject, head, text, together=incidents)
     pb.update(fired=(pb["fired"] or 0) + 1, last_fired=C.now())
+
+
+def _doing(pb, again=False):
+    """What the playbook does now; the repeat rule itself is no action, and a repeat doesn't recheck."""
+    return [a for a in pb["actions"] or [] if a.get("type") != "repeat" and not (again and a.get("type") == "recheck")]
+
+
+def _again(head, text):
+    head = "Nobody is on it yet: " + head
+    return head, "%s\n%s\n\nOpen Incidents and press \"I'm on it\" to stop these reminders." % (head, text)
+
+
+def remind():
+    """Open incidents nobody has picked up: run their playbooks again, one message per playbook. Runs with every robot tick."""
+    now, due = C.now(), {}
+    for inc in app_tables.incidents.search(resolved=None, acked=False, is_demo=False, started=q.greater_than(now - dt.timedelta(days=1))):
+        if inc["owner"] is None or (inc["site"] is not None and (inc["site"]["paused"] or inc["site"]["status"] == "maintenance")):
+            continue
+        for pb in app_tables.playbooks.search(owner=inc["owner"], enabled=True):
+            after = next((a.get("after") for a in pb["actions"] or [] if a.get("type") == "repeat"), None)
+            if not after or not _matches(pb, inc["kind"], inc):
+                continue
+            sent = sum(1 for n in inc["notes"] or [] if n.get("repeat") == pb.get_id())
+            if sent < REPEATS and C.utc(inc["started"]) + dt.timedelta(minutes=after * (sent + 1)) <= now:
+                due.setdefault(pb.get_id(), (pb, []))[1].append((inc, sent + 1))
+    for pb, items in due.values():
+        incs = [i for i, _ in items]
+        for inc, nth in items:   # written first: a broken webhook must not mean endless reminders
+            inc["notes"] = list(inc["notes"] or []) + [{"at": C.iso(now), "by": "Robot", "repeat": pb.get_id(),
+                                                        "text": "Nobody is on it yet: reminder %d of %d sent." % (nth, REPEATS)}]
+        if len(incs) == 1:
+            run_playbook(pb, incs[0], incs[0]["kind"], again=True)
+        else:
+            run_together(pb, incs, incs[0]["kind"], again=True)
+    return sum(len(items) for _, items in due.values())
 
 
 def _subject(incident):
@@ -160,10 +200,12 @@ def _run_action(a, pb, incident, subject, head, text, test=False, together=None)
     return _log(pb, subject, kind, target, result, ok)
 
 
-def run_playbook(pb, incident, trigger, test=False):
+def run_playbook(pb, incident, trigger, test=False, again=False):
     subject, head, text = _message(incident, trigger, pb["name"])
+    if again:
+        head, text = _again(head, text)
     pb.update(fired=(pb["fired"] or 0) + 1, last_fired=C.now())
-    return [_run_action(a, pb, incident, subject, head, text, test) for a in pb["actions"] or []]
+    return [_run_action(a, pb, incident, subject, head, text, test) for a in _doing(pb, again)]
 
 
 def _do(a, pb, incident, head, text, test, together=None):
@@ -246,8 +288,13 @@ def clean_actions(actions):
             out.append({"type": "webhook", "url": clean})
         elif t == "recheck":
             out.append({"type": "recheck"})
-    if not out:
+        elif t == "repeat" and a.get("after") in REPEAT_AFTER:
+            out.append({"type": "repeat", "after": a["after"]})
+    kinds = {a["type"] for a in out}
+    if not kinds - {"repeat"}:
         return None, "Pick at least one thing for the robot to do."
+    if "repeat" in kinds and not kinds & {"email", "webhook"}:
+        return None, "A reminder needs an email or a webhook to send."
     return out, None
 
 

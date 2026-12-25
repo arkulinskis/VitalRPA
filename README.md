@@ -56,7 +56,7 @@ sign-up, feedback, Privacy & Terms.
   (acknowledge), notes, mark resolved.
 - **Robots** (`#bots`): the built-in robots (uptime sweeper, beacon listener, silence detector, heartbeat watchdog,
   certificate & domain inspector, janitor, morning digest) with schedule and last run; **playbooks** (if trigger [on site]
-  → email / webhook / recheck; on/off, test run, edit, delete); **cron heartbeats** (a ping URL + curl command for
+  → email / webhook / recheck, and a reminder every 15, 30 or 60 minutes (3 at most) until someone presses "I'm on it"; on/off, test run, edit, delete); **cron heartbeats** (a ping URL + curl command for
   backups/cron jobs; late = incident; test ping, pause); the log of everything the robots did.
 - **Status pages** (`#statuspage[/<id>]`): one per client: address, title, intro, the sites of a tag or picked ones, public or private; written
   updates (investigating, cause found, watching the fix, resolved, notice), an RSS feed (`/_/api/status.rss?p=<slug>`) and a live badge
