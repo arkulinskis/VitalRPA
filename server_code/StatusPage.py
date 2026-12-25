@@ -263,6 +263,7 @@ def draft_for_incident(incident_id):
     name, since = r["site"]["name"], C.utc(r["started"]).strftime("%H:%M")
     pages = [p for p in app_tables.status_pages.search(tables.order_by("created"), owner=me) if r["site"] in _sites(p)]
     return C.ok(pages=[{"id": p.get_id(), "title": p["title"], "public": bool(p["public"])} for p in pages],
+                mine=[] if pages else [p.get_id() for p in app_tables.status_pages.search(owner=me)],
                 title=title % name, text=text % (name, since))
 
 

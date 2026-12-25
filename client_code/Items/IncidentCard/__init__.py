@@ -63,8 +63,15 @@ class IncidentCard(IncidentCardTemplate):
             return
         pages = r["pages"]
         if not pages:
-            state.toast("No status page shows this site yet. Make one here.", "ok")
-            router.go("statuspage", "new")
+            if len(r["mine"]) == 1:
+                state.toast("Your status page does not show this site yet. Tick it, save, then tell the client.", "ok")
+                router.go("statuspage", r["mine"][0])
+            elif r["mine"]:
+                state.toast("None of your status pages shows this site yet. Open one and tick it.", "ok")
+                router.go("statuspage")
+            else:
+                state.toast("No status page shows this site yet. Make one here.", "ok")
+                router.go("statuspage", "new")
             return
         pick = pages[0]["id"] if len(pages) == 1 else alert("This site is on more than one page.", title="Which page?", role="app-dialog",
                                                               buttons=[(p["title"], p["id"]) for p in pages[:5]])

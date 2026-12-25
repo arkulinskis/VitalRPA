@@ -1372,6 +1372,7 @@ article.up header { display: flex; gap: 8px 10px; align-items: center; flex-wrap
 .hz-flag b { background: var(--c-bg); padding: 0 4px; margin: 0 -4px; z-index: 1; }
 .ck-form > :nth-child(3) { align-self: stretch; }
 .ck-form > :nth-child(3), .ck-form .anvil-role-btn { display: flex; align-items: stretch; }
-.ck-form .anvil-role-btn > button { height: auto; margin: 0; }
+.ck-form > :nth-child(3) > *, .ck-form .anvil-role-btn, .ck-form .anvil-role-btn > button { flex: 1 1 auto; margin: 0 !important; }
 .ui .ui-empty { border-width: 1px 0 0; border-style: solid; border-radius: 0; background: none; }
 .anvil-role-bt-robots > div { column-gap: 32px; }
+@media (max-width: 560px) { .ck-form > :last-child, .ck-form .anvil-role-btn > button { flex: 1 1 100%; } }
