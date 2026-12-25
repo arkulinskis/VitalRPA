@@ -236,7 +236,7 @@
     // ---- the camera shows up to four cabinets (two on a phone) and follows the robot along longer aisles
     var view = { x: 0, w: 1, z: 14 };
     function frameUp(w, h) {
-      var show = Math.min(n, w < 520 ? 1.2 : w < 860 ? 2.6 : 4), wide = show * STEP - 0.1, high = tall + 1.05, asp = w / h, t = Math.tan(cam.fov * Math.PI / 360);
+      var show = Math.min(n, w < 520 ? 1.2 : w < 640 ? 2.6 : w < 900 ? 3 : 4), wide = show * STEP - 0.1, high = tall + 1.05, asp = w / h, t = Math.tan(cam.fov * Math.PI / 360);
       view.z = Math.max(high / 2 / t, wide / 2 / t / asp) + D; view.w = wide; view.n = show; aim(1);
     }
     function aim(jump) {
