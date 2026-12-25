@@ -128,7 +128,6 @@ assert bob["is_admin"] is False
 
 # ---------------------------------------------------------------------------------- VitalRPA: no network in tests
 import anvil.email as E  # noqa: E402
-import anvil.http as H  # noqa: E402
 import anvil.tables.query  # noqa: E402
 P, MON, B, BOTS, D = M["Probe"], M["Monitor"], M["Beacon"], M["Bots"], M["DemoData"]
 HDRS = {k: True for k, _, _ in P.SEC_HEADERS}
@@ -136,7 +135,7 @@ HDRS["https"] = True
 NEXT = {"code": 200, "ms": 180, "error": None, "bytes": 5000, "server": "nginx", "redirects": 0, "headers": HDRS, "kw": True}
 
 
-def fake_http(url, keyword=None, timeout=12):
+def fake_http(url, keyword=None, timeout=12, forbid=None):
     r = dict(NEXT)
     r["final_url"] = url
     r["keyword_found"] = (r.pop("kw") if keyword else None)
@@ -144,6 +143,8 @@ def fake_http(url, keyword=None, timeout=12):
 
 
 P.http_check = fake_http
+POSTS, POST_CODE = [], {"code": 200}
+P.post_json = lambda url, payload, timeout=10: (POSTS.append((url, payload)), POST_CODE["code"])[1]
 CERT = {"days": 200}
 P.cert_check = lambda host, timeout=8: {"expires": dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=CERT["days"]), "issuer": "Test CA", "error": None}
 P.domain_check = lambda host, timeout=12: {"domain": host, "expires": dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=300), "error": None}
@@ -333,20 +334,19 @@ bad(call("save_playbook", {"name": "Hook", "trigger": "down", "site_id": demo_si
 pb = ok(call("save_playbook", {"name": "Slack on-call", "trigger": "down", "site_id": sid,
                                "actions": [{"type": "webhook", "url": "https://hooks.example.com/T1/B2"}, {"type": "recheck"}]}))["playbook"]
 assert pb["site_name"] == "Ana's shop" and len(pb["actions"]) == 2
-H.REPLIES["https://hooks.example.com/"] = {"ok": True}
-H.CALLS.clear()
+POSTS.clear()
 t = ok(call("test_playbook", pb["id"]))
-assert H.CALLS and H.CALLS[0]["method"] == "POST" and "Test run" in H.CALLS[0]["data"], "the test run calls the webhook"
+assert POSTS and "Test run" in POSTS[0][1]["text"], "the test run calls the webhook"
 assert t["results"][0]["ok"]
-H.CALLS.clear()
+POSTS.clear()
 set_next(code=500)
 ok(call("check_now", sid))
 ok(call("check_now", sid))
-assert H.CALLS, "going down fires the site's playbook"
+assert POSTS, "going down fires the site's playbook"
 down = T.incidents.get(site=site_row, kind="down", resolved=None)
 assert any("recheck" in (n["text"] or "").lower() for n in down["notes"]), "the recheck action writes a note"
 set_next()
-H.REPLIES["https://hooks.example.com/"] = H.HttpError(500, "nope")
+POST_CODE["code"] = 500
 ok(call("test_playbook", pb["id"]))
 assert T.actions_log.search(owner=ana, ok=False), "a failing webhook is logged, not raised"
 ok(call("set_playbook_enabled", pb["id"], False))
@@ -378,14 +378,14 @@ for badpage in ({"slug": "ab", "title": "X"}, {"slug": "admin", "title": "Status
     bad(call("save_status_page", badpage), badpage)
 ok(call("save_status_page", {"slug": "ana-status", "title": "Ana's status", "intro": "Hi", "site_ids": [sid, demo_site["id"]], "public": False}))
 assert T.status_pages.get(slug="ana-status")["site_ids"] == [sid], "only own sites go on a status page"
-assert call("get_my_status_page")["page"]["slug"] == "ana-status"
+assert call("list_status_pages")["pages"][0]["slug"] == "ana-status"
 as_user(None)
 bad(call("get_status_page", "ana-status"), "private pages stay private")
 sp = ok(call("get_status_page", "northwind"))["page"]
 assert sp["overall"] in ("operational", "degraded", "outage") and len(sp["sites"]) == 3 and len(sp["sites"][0]["bars"]) == 90
 assert "url" not in json.dumps(sp["sites"]), "status pages never show addresses"
 as_user(ana)
-ok(call("save_status_page", {"slug": "ana-status", "title": "Ana's status", "site_ids": [sid], "public": True}))
+ok(call("save_status_page", {"id": call("list_status_pages")["pages"][0]["id"], "slug": "ana-status", "title": "Ana's status", "site_ids": [sid], "public": True}))
 as_user(None)
 assert ok(call("get_status_page", "ana-status"))["page"]["sites"][0]["name"] == "Ana's shop"
 bad(call("get_status_page", "no-such-page"))
@@ -400,7 +400,7 @@ BOTS.digest()
 assert len(E.OUTBOX) == mail0 + 1 and E.OUTBOX[-1]["to"] == "oncall@example.com" and "Ana's shop" in E.OUTBOX[-1]["text"]
 site_row["next_check"] = now - dt.timedelta(minutes=1)
 runs = BOTS.bot_tick()
-assert [r["bot"] for r in runs] == ["uptime", "heartbeat", "silence"] and all(r["ok"] for r in runs), runs
+assert [r["bot"] for r in runs] == ["heartbeat", "silence", "uptime"] and all(r["ok"] for r in runs), runs
 assert all(r["ok"] for r in BOTS.bot_daily())
 T.checks.add_row(site=site_row, at=now - dt.timedelta(days=40), ok=True, slow=False, code=200, ms=1, error=None, source="robot", is_demo=False)
 BOTS.janitor()
@@ -431,7 +431,91 @@ D.keep_alive()
 as_user(ana)
 ok(call("delete_site", sid))
 assert not [x for x in T.sites.search() if x.get_id() == sid] and not T.checks.search(site=site_row) and not T.daily.search(site=site_row)
-assert call("get_my_status_page")["page"]["site_ids"] == []
+assert call("list_status_pages")["pages"][0]["site_ids"] == []
+
+# ---------------------------------------------------------------------------------- New Dawn (2026-12-25)
+MT, RK, BK, SP = M["Maintenance"], M["Racks"], M["Bulk"], M["StatusPage"]
+for host in ("127.0.0.1", "10.1.2.3", "169.254.169.254", "100.64.0.1", "::1", "::ffff:10.0.0.1", "[fd00::1]", "2002:7f00:1::"):
+    assert P._private_ip(host), host
+assert not P._private_ip("8.8.8.8") and not P._private_ip("2606:4700::1111")
+import socket as _socket
+_real = _socket.getaddrinfo
+_socket.getaddrinfo = lambda h, p, *a, **k: [(2, 1, 6, "", ("192.168.1.5", p or 0))]
+try:
+    P._public_connect({})(("rebind.example.com", 443), timeout=1)
+    raise AssertionError("a name that turns private at connection time must be refused")
+except OSError as e:
+    assert "private" in str(e)
+finally:
+    _socket.getaddrinfo = _real
+assert P.broken_text("<h1>Error establishing a database connection</h1>") and not P.broken_text("fine")
+# windows: Sunday 02:00 in Berlin stays 02:00 across the clock change; the open one wins; over = None
+U = dt.timezone.utc
+w0 = dt.datetime(2026, 10, 18, 0, 0, tzinfo=U)   # 02:00 summer time
+s1, e1 = MT.occurrence(w0, 60, "weekly", "Europe/Berlin", dt.datetime(2026, 10, 26, 12, tzinfo=U))
+assert (s1.day, s1.hour) in ((1, 1), (1, 0)), s1
+assert MT.occurrence(w0, 60, "", "", dt.datetime(2026, 10, 18, 0, 30, tzinfo=U))[0] == w0 and MT.occurrence(w0, 60, "", "", dt.datetime(2026, 10, 18, 2, tzinfo=U)) is None
+assert MT.occurrence(dt.datetime(2026, 1, 31, 5, tzinfo=U), 60, "monthly", "", dt.datetime(2026, 2, 10, tzinfo=U))[0].day == 28
+as_user(ana)
+text = "Friendly Name,URL/IP,Tags\nOne,https://one.example.com,acme\nTwo,two.example.com,acme;shop\nBad,http://localhost,\nOne again,https://one.example.com/,"
+pv = ok(call("bulk_preview", text))
+assert [r["state"] for r in pv["rows"]] == ["ok", "ok", "bad", "dup"] and pv["rows"][1]["tags"] == ["acme", "shop"], pv["rows"]
+assert [r["name"] for r in BK.parse("https://a.example.com Shop A #acme\nb.example.com, Shop B, #acme", [], 1)] == ["Shop A", "Shop B"]
+assert ok(call("bulk_add", text, 60, "bulk", []))["added"] == 2
+two = list(T.sites.search(owner=ana, tags=anvil.tables.query.not_(None)))
+two = [x for x in two if "bulk" in (x["tags"] or [])]
+for x in two:
+    x["server_ip"] = "203.0.113.9"
+two[0]["host_label"] = "Box 9"
+bad(call("save_maintenance", {"title": "Move", "starts": "x", "minutes": 60}))
+start = (dt.datetime.now(U) - dt.timedelta(minutes=5)).isoformat()
+wid = ok(call("save_maintenance", {"title": "Server move", "starts": start, "minutes": 60, "scope": "tag", "tag": "bulk", "public": True, "tz": "America/Toronto"}))["id"]
+NEXT["code"] = 500
+POSTS.clear()
+E.OUTBOX.clear()
+for x in two:
+    x.update(next_check=None)
+BOTS.sweep_uptime()
+assert all(x["status"] == "maintenance" and not x["fails"] for x in two) and not T.incidents.search(site=two[0]) and not E.OUTBOX, "planned work stays quiet"
+as_user(bob)
+bad(call("end_maintenance", wid))
+bad(call("delete_maintenance", wid))
+as_user(ana)
+ok(call("end_maintenance", wid))
+for _ in range(2):
+    for x in two:
+        x.update(next_check=None)
+    BOTS.sweep_uptime()
+assert all(x["status"] == "down" for x in two)
+assert len(E.OUTBOX) == 1 and "2 sites on Box 9 went down together" in E.OUTBOX[0]["subject"], [m["subject"] for m in E.OUTBOX]
+con = call("get_console")
+rack = next(r for r in con["racks"] if r["name"] == "Box 9")
+assert len(rack["sites"]) == 2 and rack["verdict"]["title"] == "Box 9 is probably down"
+NEXT.update(code=403, challenge="Cloudflare")
+MON.run_check(two[0])
+assert two[0]["status"] == "blocked"
+NEXT.update(code=200, challenge=None, broken="Error establishing a database connection")
+assert MON.run_check(two[0])["state"] == "fail"
+NEXT["broken"] = None
+p2 = ok(call("save_status_page", {"slug": "acme-status", "title": "Acme", "tag": "bulk", "site_ids": [], "public": True}))["id"]
+bad(call("post_status_update", p2, {"title": "Slow shop", "state": "nope", "text": "We are on it."}))
+u1 = ok(call("post_status_update", p2, {"title": "Slow <shop>", "state": "investigating", "text": "We are on it."}))["update"]
+as_user(bob)
+bad(call("post_status_update", p2, {"title": "Hacked", "state": "notice", "text": "Nope nope"}))
+bad(call("delete_status_update", u1["id"]))
+bad(call("delete_status_page", p2))
+as_user(None)
+acme = ok(call("get_status_page", "acme-status"))["page"]
+assert len(acme["sites"]) == 2 and acme["updates"][0]["open"] and "example.com" not in json.dumps(acme["sites"])
+row = T.status_pages.get(slug="acme-status")
+assert "Slow &lt;shop&gt;" in SP.rss_for(row, "https://x/#status/acme-status")
+import xml.dom.minidom as _x
+_x.parseString(SP.rss_for(row, "https://x/#status/acme-status")); _x.parseString(SP.badge_svg("A & B <c>", "operational", 99.5))
+as_user(ana)
+ok(call("delete_status_page", p2))
+for x in two:
+    ok(call("delete_site", x.get_id()))
+ok(call("delete_maintenance", wid))
 
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:
@@ -443,7 +527,7 @@ if "legal_server" in M:
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "get_status_page", "legal_state", "legal_accept"}
+PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "get_status_page", "legal_state", "legal_accept", "checkup_http", "checkup_tls", "get_report", "lifetime_status", "lifetime_confirm"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

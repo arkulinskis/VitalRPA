@@ -10,9 +10,8 @@ import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import Probe, Monitor, Incidents, Alerts, DemoData
+from . import Probe, Monitor, Incidents, Alerts, DemoData, Limits, Maintenance, Racks
 
-MAX_SITES = 50
 MAX_TAGS = 6
 
 
@@ -56,8 +55,8 @@ def _sec(site):
 
 
 def _counted(checks):
-    """Leave out checks that didn't count (the robot's own connection was down)."""
-    return [c for c in checks if c["source"] != Monitor.NETWORK_SOURCE]
+    """Leave out checks that didn't count (the robot's own connection was down, planned work, a firewall in the way)."""
+    return [c for c in checks if c["source"] not in Monitor.UNCOUNTED]
 
 
 def summary(s, checks, dailies, me, now):
@@ -94,7 +93,7 @@ def _feed(sites, checks, owners, now, limit=36):
     lines = []
     for c in sorted(checks, key=lambda c: C.utc(c["at"]), reverse=True)[:limit]:
         sid = c["site"].get_id()
-        lvl = "warn" if c["source"] == Monitor.NETWORK_SOURCE else "bad" if not c["ok"] else "warn" if c["slow"] else "ok"
+        lvl = "warn" if c["source"] in Monitor.UNCOUNTED else "bad" if not c["ok"] else "warn" if c["slow"] else "ok"
         res = ("%s %s ms" % (c["code"], c["ms"])) if c["code"] else (c["error"] or "no answer")
         lines.append({"at": C.iso(c["at"]), "bot": "uptime" if c["source"] == "robot" else c["source"] or "robot", "level": lvl,
                       "text": "GET %s → %s" % (names.get(sid, "?"), res) + ("  (%s)" % c["error"] if c["error"] and c["code"] else "")})
@@ -132,7 +131,12 @@ def get_console(sample=None):
         dailies = list(app_tables.daily.search(site=q.any_of(*sites), day=q.greater_than_or_equal_to(now.date() - dt.timedelta(days=29))))
     by_c, by_d = _group(checks), _group(dailies)
     out = [summary(s, by_c.get(s.get_id(), []), by_d.get(s.get_id(), []), me, now) for s in sites]
-    order = {"down": 0, "retrying": 1, "slow": 2, "pending": 3, "up": 4, "paused": 5}
+    racks = Racks.build(sites, out)
+    windows = {o.get_id(): Maintenance.rows_for(o) for o in owners}
+    for row, x in zip(sites, out):
+        w = Maintenance.active_for(row, now, windows[row["owner"].get_id()])
+        x["work"] = {"title": w["title"], "end": C.iso(w["end"])} if w else None
+    order = {"down": 0, "retrying": 1, "slow": 2, "blocked": 3, "maintenance": 4, "pending": 5, "up": 6, "paused": 7}
     out.sort(key=lambda x: (order.get(x["status"], 3), x["name"].lower()))
     open_inc = []
     for o in owners:
@@ -142,6 +146,8 @@ def get_console(sample=None):
     totals = {"sites": len(out), "up": sum(1 for s in out if s["status"] == "up"),
               "slow": sum(1 for s in out if s["status"] == "slow"),
               "down": sum(1 for s in out if s["status"] in ("down", "retrying")),
+              "work": sum(1 for s in out if s["work"] and not s["paused"]), "blocked": sum(1 for s in out if s["status"] == "blocked"),
+              "domains_soon": sum(1 for s in out if s["domain_days"] is not None and s["domain_days"] <= 30),
               "paused": sum(1 for s in out if s["paused"]), "pending": sum(1 for s in out if s["status"] == "pending"),
               "incidents": len(open_inc), "critical": sum(1 for i in open_inc if i["severity"] == "critical"),
               "views": sum(s["views"] for s in out), "visitors": sum(s["visitors"] for s in out),
@@ -151,7 +157,7 @@ def get_console(sample=None):
     tags = sorted({t for s in out for t in s["tags"]})
     demo_owner = owners[0] if mode == "sample" else None
     return {"mode": mode, "has_own": C.has_fleet(me), "sample_owner": C.name_of(demo_owner) if demo_owner else None,
-            "sites": out, "totals": totals, "tags": tags, "feed": _feed(sites, checks, owners, now), "now": C.iso(now),
+            "sites": out, "racks": racks, "totals": totals, "tags": tags, "feed": _feed(sites, checks, owners, now), "now": C.iso(now),
             "can_sample": DemoData.state() == "loaded"}
 
 
@@ -191,6 +197,21 @@ def _traffic(dailies, today):
             "pages": top(pages), "refs": top(refs), "devices": top(devices, 4), "days": days}
 
 
+def _work(s):
+    w = Maintenance.active_for(s)
+    return {"title": w["title"], "end": C.iso(w["end"])} if w else None
+
+
+def _rack(s, me):
+    """The server this site is on and its neighbours there (names the viewer may see anyway: same owner)."""
+    mine = list(app_tables.sites.search(owner=s["owner"]))
+    names = Racks.names_for(mine)
+    key, name, shared = Racks.key_of(s, names)
+    others = [x for x in mine if x != s and Racks.key_of(x, names)[0] == key] if shared else []
+    return {"name": name, "shared": shared, "known": key != "new",
+            "others": [{"id": x.get_id(), "name": x["name"], "status": x["status"] or "pending"} for x in others]}
+
+
 def detail(s, me):
     now = C.now()
     today = now.date()
@@ -214,6 +235,7 @@ def detail(s, me):
     base = summary(s, [c for c in checks if C.utc(c["at"]) > now - dt.timedelta(hours=24)],
                    [d for d in dailies if d["day"] > today - dt.timedelta(days=30)], me, now)
     editable = C.can_edit(s, me)
+    base["rack"] = _rack(s, me)
     base.update({
         "uptime90": bars, "up90": _pct(tot - fails, tot), "series": series, "checks": recent,
         "traffic": _traffic(dailies, today), "security": _sec(s), "page_bytes": s["page_bytes"], "server": s["server"],
@@ -225,7 +247,9 @@ def detail(s, me):
         "site_key": s["site_key"] if editable else "vr_xxxxxxxxxx", "endpoint": C.origin() + "/_/api/b",
         "settings": {"name": s["name"], "url": s["url"], "interval_min": s["interval_min"], "keyword": s["keyword"] or "",
                      "expect_status": s["expect_status"], "slow_ms": s["slow_ms"] or 3000, "quiet_hours": s["quiet_hours"] or 0,
-                     "tags": list(s["tags"] or []), "paused": bool(s["paused"]), "confirm_checks": Monitor.confirm_checks(s)},
+                     "tags": list(s["tags"] or []), "paused": bool(s["paused"]), "confirm_checks": Monitor.confirm_checks(s),
+                     "forbid_text": C.col(s, "forbid_text") or "", "host_label": C.col(s, "host_label") or ""},
+        "server_ip": C.col(s, "server_ip") if editable else None, "network": Racks.network_of(s), "work": _work(s),
         "intervals": Monitor.INTERVALS, "confirm_choices": Monitor.CONFIRM_CHOICES,
     })
     return base
@@ -281,7 +305,11 @@ def _clean(data, current=None):
             tags.append(t)
     return {"name": name, "url": url, "interval_min": interval, "keyword": C.text(data.get("keyword"), 80) or None,
             "expect_status": expect, "slow_ms": slow_ms, "quiet_hours": quiet, "tags": tags[:MAX_TAGS],
-            "confirm_checks": confirm}, None
+            "confirm_checks": confirm,
+            "forbid_text": C.text(data.get("forbid_text"), 80) or None, "host_label": C.text(data.get("host_label"), 40) or None}, None
+
+
+LATE_COLUMNS = ("confirm_checks", "forbid_text", "host_label")   # written one by one (Monitor.set_extra)
 
 
 @anvil.server.callable(require_user=True)
@@ -291,17 +319,17 @@ def add_site(data):
     if err:
         return C.fail(err)
     mine = list(app_tables.sites.search(owner=me))
-    if len(mine) >= MAX_SITES:
-        return C.fail("You're watching %d sites already, the most for now." % MAX_SITES)
+    err = Limits.sites_error(me, len(mine)) or Limits.fast_error(me, mine, fields["interval_min"])
+    if err:
+        return C.fail(err)
     if any(s["url"] == fields["url"] for s in mine):
         return C.fail("You're already watching that address.")
     if C.rate_limited("add_site", 30, 3600):
         return C.fail("That's a lot of new sites in one hour. Try again a bit later.")
-    confirm = fields.pop("confirm_checks")
+    late = {k: fields.pop(k) for k in LATE_COLUMNS}
     s = app_tables.sites.add_row(owner=me, site_key=C.token(10, "vr_"), paused=False, status="pending", status_since=C.now(),
                                  next_check=C.now(), fails=0, slow_streak=0, created=C.now(), is_demo=False, **fields)
-    if confirm != 2:
-        Monitor.set_confirm_checks(s, confirm)  # its own statement: works before the new column is accepted too
+    Monitor.set_extra(s, **{k: v for k, v in late.items() if v not in (None, 2)})
     Alerts.default_playbook(me)
     return C.ok(site_id=s.get_id())
 
@@ -316,12 +344,19 @@ def update_site(site_id, data):
     fields, err = _clean(data, s)
     if err:
         return C.fail(err)
+    if fields["interval_min"] != s["interval_min"]:
+        err = Limits.fast_error(s["owner"], [x for x in app_tables.sites.search(owner=s["owner"]) if x != s], fields["interval_min"])
+        if err:
+            return C.fail(err)
+    if fields["url"] != s["url"]:
+        Monitor.set_extra(s, server_ip=None)
     if fields["url"] != s["url"] or fields["interval_min"] != s["interval_min"]:
         fields["next_check"] = C.now()
-    confirm = fields.pop("confirm_checks")
+    late = {k: fields.pop(k) for k in LATE_COLUMNS}
     s.update(**fields)
-    if confirm != Monitor.confirm_checks(s):
-        Monitor.set_confirm_checks(s, confirm)
+    if late["confirm_checks"] == Monitor.confirm_checks(s):
+        late.pop("confirm_checks")
+    Monitor.set_extra(s, **late)
     return C.ok(site=detail(s, me))
 
 
@@ -334,8 +369,8 @@ def set_site_paused(site_id, flag):
         return C.fail(err)
     if flag:
         s.update(paused=True, status="paused", status_since=C.now())
-        for kind in ("down", "slow", "silence"):
-            Incidents.resolve(site=s, kind=kind, how="Paused for maintenance by %s" % C.name_of(me), by_robot=False)
+        for kind in ("down", "slow", "silence", "blocked"):
+            Incidents.resolve(site=s, kind=kind, how="Paused by %s" % C.name_of(me), by_robot=False)
     else:
         s.update(paused=False, status="pending", status_since=C.now(), next_check=C.now(), fails=0, slow_streak=0)
     return C.ok(paused=bool(flag))

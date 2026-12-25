@@ -578,6 +578,130 @@ db_schema:
     indexes: []
     server: full
     title: JS errors
+  lifetime_purchases:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 220
+      name: email
+      type: string
+    - admin_ui:
+        order: 2
+        width: 110
+      name: status
+      type: string
+    - admin_ui:
+        order: 3
+        width: 90
+      name: amount
+      type: number
+    - admin_ui:
+        order: 4
+        width: 70
+      name: currency
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: session
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: payment_intent
+      type: string
+    - admin_ui:
+        order: 7
+        width: 180
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 180
+      name: updated
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 220
+      name: note
+      type: string
+    indexes: []
+    server: full
+    title: Lifetime purchases
+  maintenance:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: title
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: note
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: site_ids
+      type: simpleObject
+    - admin_ui:
+        order: 4
+        width: 200
+      name: tag
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: starts
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: minutes
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: repeat
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: tz
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: public
+      type: bool
+    - admin_ui:
+        order: 10
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 11
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Maintenance windows
   playbooks:
     client: none
     columns:
@@ -857,6 +981,21 @@ db_schema:
         width: 200
       name: confirm_checks
       type: number
+    - admin_ui:
+        order: 33
+        width: 200
+      name: forbid_text
+      type: string
+    - admin_ui:
+        order: 34
+        width: 200
+      name: host_label
+      type: string
+    - admin_ui:
+        order: 35
+        width: 200
+      name: server_ip
+      type: string
     indexes: []
     server: full
     title: Sites
@@ -904,9 +1043,72 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 8
+        width: 200
+      name: tag
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: hide_brand
+      type: bool
     indexes: []
     server: full
     title: Status pages
+  status_updates:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: page
+      target: status_pages
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: title
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: state
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: entries
+      type: simpleObject
+    - admin_ui:
+        order: 5
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: updated
+      type: datetime
+    - admin_ui:
+        order: 7
+        width: 200
+      name: resolved
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Status page updates
   users:
     client: none
     columns:
@@ -1045,6 +1247,8 @@ metadata:
 name: VitalRPA
 native_deps:
   head_html: |
+    <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
+    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
     <script src="_/theme/legal-kit.js?v=cf9205af52"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/vitalrpa.json and run seo.py, not here) -->
     <link rel="canonical" href="https://vitalrpa.com/">

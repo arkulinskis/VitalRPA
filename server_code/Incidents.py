@@ -11,6 +11,7 @@ from . import common as C
 KINDS = {
     "down": ("Down", "critical"),
     "slow": ("Slow", "warning"),
+    "blocked": ("Robots blocked", "warning"),
     "ssl": ("Certificate", "warning"),
     "domain": ("Domain", "warning"),
     "silence": ("Visitors stopped", "warning"),

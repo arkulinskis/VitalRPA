@@ -4,13 +4,14 @@ A playbook = a trigger (an incident kind, "recovered" or "any") + optionally one
   email   {type, to}    to = "" means the owner's alert address
   webhook {type, url}   POSTs JSON with "text" (Slack, Teams, Google Chat) and "content" (Discord)
   recheck {type}        the robot loads the site again right away on a fresh connection and writes the result as a note
+One outage, one alert: while a robot sweep runs, "down" and "recovered" are held (hold / release) and sites that failed in
+the same sweep go out as ONE message per playbook, which names the server if they share one (Racks).
 Every action is written to actions_log. Sample-fleet playbooks only pretend (nothing is sent).
 """
 import datetime as dt
-import json
+import threading
 
 import anvil.email
-import anvil.http
 import anvil.server
 from anvil.tables import app_tables
 import anvil.tables as tables
@@ -36,16 +37,44 @@ MAX_PLAYBOOKS = 30
 
 
 # ----------------------------------------------------------------------------------------------- firing
+_sweep = threading.local()   # .held = [(trigger, incident)] while this thread runs a sweep
+
+
+def hold():
+    _sweep.held = []
+
+
+def release():
+    """Send what the sweep held back, grouped. Always call it (finally), also after an error."""
+    held, _sweep.held = getattr(_sweep, "held", None) or [], None
+    groups: dict = {}
+    for trigger, inc in held:
+        if inc["owner"] is not None:
+            groups.setdefault((inc["owner"].get_id(), trigger), []).append(inc)
+    for (_, trigger), incs in groups.items():
+        for pb in app_tables.playbooks.search(owner=incs[0]["owner"], enabled=True):
+            mine = [i for i in incs if _matches(pb, trigger, i)]
+            if len(mine) == 1:
+                run_playbook(pb, mine[0], trigger)
+            elif mine:
+                run_together(pb, mine, trigger)
+
+
+def _matches(pb, trigger, incident):
+    t = pb["trigger"]
+    return (t == trigger or (t == "any" and trigger != "recovered")) and (pb["site"] is None or pb["site"] == incident["site"])
+
+
 def fire(trigger, incident):
     owner = incident["owner"]
     if owner is None:
         return 0
+    if trigger in ("down", "recovered") and getattr(_sweep, "held", None) is not None:
+        _sweep.held.append((trigger, incident))
+        return 0
     n = 0
     for pb in app_tables.playbooks.search(owner=owner, enabled=True):
-        t = pb["trigger"]
-        if not (t == trigger or (t == "any" and trigger != "recovered")):
-            continue
-        if pb["site"] is not None and pb["site"] != incident["site"]:
+        if not _matches(pb, trigger, incident):
             continue
         run_playbook(pb, incident, trigger)
         n += 1
@@ -78,25 +107,66 @@ def _message(incident, trigger, playbook_name):
     return subject, head, text
 
 
+def _message_together(incidents, trigger, playbook_name):
+    from . import Racks
+    sites = [i["site"] for i in incidents if i["site"] is not None]
+    server = Racks.shared_by(sites) if len(sites) == len(incidents) else None
+    n = len(incidents)
+    if trigger == "recovered":
+        head = "RECOVERED: %d sites%s" % (n, " on " + server if server else "")
+    elif server:
+        head = "CRITICAL: %d sites on %s went down together" % (n, server)
+    else:
+        head = "CRITICAL: %d sites went down at the same time" % n
+    lines = [head]
+    if server and trigger != "recovered":
+        lines.append("They share one server, so look there first.")
+    lines.append("")
+    from . import Incidents
+    lines += ["- %s: %s" % (Incidents.subject_name(i), (i["resolution"] if trigger == "recovered" else i["detail"]) or "") for i in incidents[:40]]
+    if n > 40:
+        lines.append("- and %d more" % (n - 40))
+    if C.origin():
+        lines += ["", C.origin() + "/#home"]
+    lines.append("(VitalRPA robot: %s)" % playbook_name)
+    return "%d sites%s" % (n, " on " + server if server else ""), head, "\n".join(lines)
+
+
+def run_together(pb, incidents, trigger):
+    """One playbook, several sites of the same sweep: one email and one webhook call; rechecks stay per site."""
+    subject, head, text = _message_together(incidents, trigger, pb["name"])
+    for a in pb["actions"] or []:
+        if a.get("type") == "recheck":
+            for i in incidents[:10]:
+                _run_action(a, pb, i, _subject(i), head, text)
+        else:
+            _run_action(a, pb, incidents[0], subject, head, text, together=incidents)
+    pb.update(fired=(pb["fired"] or 0) + 1, last_fired=C.now())
+
+
+def _subject(incident):
+    from . import Incidents
+    return Incidents.subject_name(incident)
+
+
+def _run_action(a, pb, incident, subject, head, text, test=False, together=None):
+    kind = a.get("type")
+    if not test and _recent_actions(pb["owner"]) >= MAX_ACTIONS_PER_HOUR:
+        return _log(pb, subject, kind, "", "Skipped: more than %d actions this hour" % MAX_ACTIONS_PER_HOUR, False)
+    try:
+        ok, target, result = _do(a, pb, incident, head, text, test, together)
+    except Exception as e:  # noqa: BLE001 - one broken action never stops the others
+        ok, target, result = False, a.get("url") or a.get("to") or "", "Failed: %s" % str(e)[:140]
+    return _log(pb, subject, kind, target, result, ok)
+
+
 def run_playbook(pb, incident, trigger, test=False):
-    owner = pb["owner"]
     subject, head, text = _message(incident, trigger, pb["name"])
     pb.update(fired=(pb["fired"] or 0) + 1, last_fired=C.now())
-    results = []
-    for a in pb["actions"] or []:
-        kind = a.get("type")
-        if not test and _recent_actions(owner) >= MAX_ACTIONS_PER_HOUR:
-            results.append(_log(pb, subject, kind, "", "Skipped: more than %d actions this hour" % MAX_ACTIONS_PER_HOUR, False))
-            continue
-        try:
-            ok, target, result = _do(a, pb, incident, head, text, test)
-        except Exception as e:  # noqa: BLE001 - one broken action never stops the others
-            ok, target, result = False, a.get("url") or a.get("to") or "", "Failed: %s" % str(e)[:140]
-        results.append(_log(pb, subject, kind, target, result, ok))
-    return results
+    return [_run_action(a, pb, incident, subject, head, text, test) for a in pb["actions"] or []]
 
 
-def _do(a, pb, incident, head, text, test):
+def _do(a, pb, incident, head, text, test, together=None):
     owner, kind = pb["owner"], a.get("type")
     demo = bool(pb["is_demo"])
     if kind == "email":
@@ -114,12 +184,12 @@ def _do(a, pb, incident, head, text, test):
                    "resolved": incident["resolved"] is not None, "started": C.iso(incident["started"])}
         if incident["site"] is not None:
             payload["site"] = {"name": incident["site"]["name"], "url": incident["site"]["url"]}
-        try:
-            anvil.http.request(url, method="POST", data=json.dumps(payload), timeout=10,
-                               headers={"Content-Type": "application/json", "User-Agent": "VitalRPA-Bot/1.0"})
-        except anvil.http.HttpError as e:
-            return False, url, "Webhook answered HTTP %s" % getattr(e, "status", "?")
-        return True, url, "Webhook delivered"
+        if together:
+            payload["title"] = head
+            payload["sites"] = [{"name": i["site"]["name"], "url": i["site"]["url"], "detail": i["detail"]} for i in together if i["site"] is not None]
+        from . import Probe
+        code = Probe.post_json(url, payload)
+        return 200 <= code < 300, url, "Webhook delivered" if 200 <= code < 300 else "Webhook answered HTTP %s" % code
     if kind == "recheck":
         site = incident["site"]
         if site is None or test:
@@ -128,6 +198,8 @@ def _do(a, pb, incident, head, text, test):
         res = Monitor.run_check(site, source="playbook")
         if res["state"] == "skipped":
             note = "Recheck on a fresh connection: not counted (the robot's own connection failed)"
+        elif res["state"] in ("maintenance", "blocked"):
+            note = "Recheck on a fresh connection: %s" % res["problem"]
         else:
             note = "Recheck on a fresh connection: %s" % ("still failing (%s)" % res["problem"] if res["state"] == "fail" else
                                                           "loads fine now (HTTP %s, %s ms)" % (res["code"], res["ms"]))

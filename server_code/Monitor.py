@@ -7,6 +7,12 @@ run_check(site): the check row, the day's totals, the site's status, and inciden
     if that is down too, the check is written as "not counted" (source robot-network) and nothing else changes;
   - while a site is down the robots look every 5 minutes, so recovery is noticed quickly;
   - SLOW_STREAK slow checks in a row open a "slow" incident; a fast check closes it.
+  - broken pages: a page that answers 200 but only says "Error establishing a database connection" (Probe.BROKEN_PAGES) or
+    holds the site's "text that must not appear" is a failure;
+  - planned work (Maintenance): checks go on, but a failure during a window is written as source "maintenance", counts for
+    nothing and alerts nobody;
+  - a firewall that asks the robot to prove it's human (Probe "challenge") is not an outage: status "blocked", one
+    incident that says what to allow.
 inspect(site): the certificate and domain checks (daily, or "Full inspection" on the site page).
 """
 import datetime as dt
@@ -16,6 +22,7 @@ from anvil.tables import app_tables
 from . import common as C
 from . import Probe
 from . import Incidents
+from . import Maintenance
 
 SLOW_STREAK = 3
 RETRY_MIN = 2
@@ -58,6 +65,10 @@ def evaluate(site, r):
         return "fail", "The page broke off before the text could be checked (%s)" % r["body_error"]
     if r.get("keyword_found") is False:
         return "fail", 'The text "%s" is missing from the page' % (site["keyword"] or "")
+    if r.get("forbid_found"):
+        return "fail", 'The page shows "%s"' % (C.col(site, "forbid_text") or "")
+    if r.get("broken"):
+        return "fail", 'The page answers, but it shows "%s"' % r["broken"]
     if r.get("ms") and r["ms"] > (site["slow_ms"] or 3000):
         return "slow", "Slow: %d ms (limit %d ms)" % (r["ms"], site["slow_ms"] or 3000)
     return "up", None
@@ -65,6 +76,22 @@ def evaluate(site, r):
 
 CONFIRM_CHOICES = [1, 2, 3, 5]
 NETWORK_SOURCE = "robot-network"   # a check that didn't count: the robot's own connection was down
+MAINT_SOURCE = "maintenance"       # ... it failed during planned work
+BLOCKED_SOURCE = "blocked"         # ... the site's firewall wanted proof that the robot is human
+UNCOUNTED = (NETWORK_SOURCE, MAINT_SOURCE, BLOCKED_SOURCE)
+
+
+def set_extra(site, **fields):
+    """Columns added after launch, each in its own guarded statement."""
+    done = True
+    for k, v in fields.items():
+        try:
+            if site[k] != v:
+                site[k] = v
+        except Exception as e:  # noqa: BLE001 - column not there until the Schema Mismatch is accepted
+            print("set_extra %s: %r" % (k, e))
+            done = False
+    return done
 
 
 def confirm_checks(site):
@@ -75,16 +102,6 @@ def confirm_checks(site):
     except Exception:  # noqa: BLE001 - NoSuchColumnError until the Schema Mismatch is accepted
         return 2
     return n if n in CONFIRM_CHOICES else 2
-
-
-def set_confirm_checks(site, n):
-    """Write the column in its own guarded statement, so saving the rest still works before the schema is accepted."""
-    try:
-        site["confirm_checks"] = n
-        return True
-    except Exception as e:  # noqa: BLE001 - column not there until the Schema Mismatch is accepted
-        print("set_confirm_checks: %r" % (e,))
-        return False
 
 
 def _not_counted(site, r, at):
@@ -99,16 +116,66 @@ def _not_counted(site, r, at):
             "problem": "Not counted: the robot's own connection failed", "at": C.iso(at), "redirects": None, "bytes": None}
 
 
-def run_check(site, at=None, source="robot", timeout=12):
-    """Check the site now (or at `at`, for the demo's catch-up) and record it. Returns a summary dict."""
+def _maintenance(site, r, at, problem, window):
+    """The site failed (or was slow) during planned work: keep looking, stay quiet, count nothing."""
+    app_tables.checks.add_row(site=site, at=at, ok=False, slow=False, code=r.get("code"), ms=r.get("ms"),
+                              error="Planned work (%s): %s" % (window["title"], problem), source=MAINT_SOURCE, is_demo=bool(site["is_demo"]))
+    nxt = min(at + dt.timedelta(minutes=site["interval_min"] or 60), max(window["end"], at) + dt.timedelta(minutes=1))
+    changes = dict(last_check=at, last_ms=r.get("ms"), last_code=r.get("code"), last_error=problem, next_check=nxt, fails=0, slow_streak=0)
+    if not site["paused"] and site["status"] != "maintenance":
+        changes.update(status="maintenance", status_since=at)
+    site.update(**changes)
+    return {"state": "maintenance", "status": site["status"], "code": r.get("code"), "ms": r.get("ms"), "problem": problem,
+            "at": C.iso(at), "redirects": r.get("redirects"), "bytes": r.get("bytes")}
+
+
+def _blocked(site, r, at):
+    """The edge answered with "prove you're human": the site is probably fine, but the robots can't see it."""
+    who = r["challenge"]
+    why = "%s's firewall asked the robot to prove it's human (HTTP %s)" % (who, r.get("code"))
+    app_tables.checks.add_row(site=site, at=at, ok=True, slow=False, code=r.get("code"), ms=r.get("ms"), error="Not counted: " + why,
+                              source=BLOCKED_SOURCE, is_demo=bool(site["is_demo"]))
+    changes = dict(last_check=at, last_ms=r.get("ms"), last_code=r.get("code"), last_error=why,
+                   next_check=at + dt.timedelta(minutes=site["interval_min"] or 60))
+    if not site["paused"] and site["status"] != "blocked":
+        changes.update(status="blocked", status_since=at)
+    site.update(**changes)
+    Incidents.open_incident(site["owner"], "blocked", "%s: the robots can't get in" % site["name"],
+                            "%s. This is not an outage, but the site isn't being watched. In %s, allow the user agent "
+                            "VitalRPA-Bot, then run a check." % (why, who), site=site)
+    return {"state": "blocked", "status": site["status"], "code": r.get("code"), "ms": r.get("ms"), "problem": why,
+            "at": C.iso(at), "redirects": r.get("redirects"), "bytes": r.get("bytes")}
+
+
+def fetch(url, keyword, forbid, timeout):
+    """The network part of a check. No tables, so Bots can run several side by side."""
+    return Probe.http_check(url, keyword or None, timeout=timeout, forbid=forbid or None)
+
+
+def fetch_args(site, timeout=12):
+    return site["url"], site["keyword"], C.col(site, "forbid_text"), timeout
+
+
+def run_check(site, at=None, source="robot", timeout=12, result=None):
+    """Check the site now (or at `at`, for the demo's catch-up) and record it. Returns a summary dict.
+    result: what fetch() already brought back."""
     at = at or C.now()
     if simulated(site):
         r = Probe.simulate(profile(site), "%s|%s" % (site["url"], at.strftime("%Y%m%d%H%M")))
     else:
-        r = Probe.http_check(site["url"], site["keyword"] or None, timeout=timeout)
+        r = result or fetch(*fetch_args(site, timeout))
     state, problem = evaluate(site, r)
     if state == "fail" and not r.get("code") and not simulated(site) and not Probe.reference_ok():
         return _not_counted(site, r, at)
+    if r.get("ip"):
+        set_extra(site, server_ip=r["ip"])
+    if r.get("server") and state != "up" and site["server"] != r["server"]:
+        site["server"] = r["server"]
+    if r.get("challenge") and state == "fail" and not simulated(site):
+        return _blocked(site, r, at)
+    window = Maintenance.active_for(site, at) if state != "up" else None
+    if window is not None:
+        return _maintenance(site, r, at, problem, window)
     demo = bool(site["is_demo"])
     app_tables.checks.add_row(site=site, at=at, ok=state != "fail", slow=state == "slow", code=r.get("code"),
                               ms=r.get("ms"), error=problem, source=source, is_demo=demo)
@@ -143,6 +210,8 @@ def run_check(site, at=None, source="robot", timeout=12):
     name = site["name"]
     if state == "fail" and fails >= need:
         Incidents.open_incident(site["owner"], "down", "%s is down" % name, problem, site=site)
+    if site["status"] != "blocked":
+        Incidents.resolve(site=site, kind="blocked", how="The robots can load it again")
     if state != "fail":
         Incidents.resolve(site=site, kind="down", how="Back up: HTTP %s in %s ms" % (r.get("code"), r.get("ms")))
     if state == "slow" and slow_streak >= SLOW_STREAK:

@@ -7,6 +7,7 @@ Tests replace http_check / cert_check / domain_check. Demo sites never use the n
 makes their results up from a profile. The dev server sets SIMULATE_ALL so nothing goes online locally.
 """
 import datetime as dt
+import http.client
 import ipaddress
 import json
 import random
@@ -90,7 +91,10 @@ def _private_ip(host):
         ip = ipaddress.ip_address(host.strip("[]"))
     except ValueError:
         return False
-    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+    inner = getattr(ip, "ipv4_mapped", None) or getattr(ip, "sixtofour", None)   # an IPv4 address inside an IPv6 one
+    if inner is not None and _private_ip(str(inner)):
+        return True
+    return (not ip.is_global) or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
 
 
 def _resolves_public(host):
@@ -100,6 +104,85 @@ def _resolves_public(host):
     except socket.gaierror:
         return True  # the fetch reports the DNS failure itself
     return not any(_private_ip(i[4][0]) for i in infos)
+
+
+def _public_connect(seen):
+    """A create_connection that looks the name up once, refuses private addresses and connects to exactly the address it
+    checked, so a name can't point somewhere else between the check and the visit. seen["ip"] = the server's address."""
+    def create(address, timeout=None, source_address=None, **kw):
+        host, port = address
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        if any(_private_ip(i[4][0]) for i in infos):
+            raise OSError("Blocked: that address is inside a private network")
+        last = None
+        for family, kind, proto, _, addr in infos[:3]:
+            sock = socket.socket(family, kind, proto)
+            try:
+                if isinstance(timeout, (int, float)):
+                    sock.settimeout(timeout)
+                sock.connect(addr)
+                seen["ip"] = addr[0]
+                return sock
+            except OSError as e:
+                last = e
+                sock.close()
+        raise last or OSError("No address found")
+    return create
+
+
+class _Http(urllib.request.HTTPHandler):
+    def __init__(self, seen):
+        urllib.request.HTTPHandler.__init__(self)
+        self.seen = seen
+
+    def http_open(self, req):
+        def make(host, **kw):
+            c = http.client.HTTPConnection(host, **kw)
+            setattr(c, "_create_connection", _public_connect(self.seen))
+            return c
+        return self.do_open(make, req)  # type: ignore
+
+
+class _Https(urllib.request.HTTPSHandler):
+    def __init__(self, seen):
+        self.ctx = ssl.create_default_context()
+        urllib.request.HTTPSHandler.__init__(self, context=self.ctx)
+        self.seen = seen
+
+    def https_open(self, req):
+        def make(host, **kw):
+            c = http.client.HTTPSConnection(host, context=self.ctx, **kw)
+            setattr(c, "_create_connection", _public_connect(self.seen))
+            return c
+        return self.do_open(make, req)  # type: ignore
+
+
+def _opener(redirects, seen):
+    """Guarded against private networks at connection time and on every redirect. Behind an outgoing proxy the proxy makes
+    the connection, so there only the name checks apply."""
+    if urllib.request.getproxies():
+        return urllib.request.build_opener(redirects, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    return urllib.request.build_opener(redirects, _Http(seen), _Https(seen))
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def post_json(url, payload, timeout=10):
+    """POST JSON to a playbook's webhook, with the same private-network guard as the checks and no redirects.
+    Returns the HTTP status; raises OSError (URLError) when nothing answered."""
+    host = host_of(url)
+    if not url.startswith("https://") or not host or _private_ip(host) or not _resolves_public(host):
+        raise OSError("Blocked: that address is inside a private network")
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "application/json", "User-Agent": "VitalRPA-Bot/1.0"})
+    try:
+        with _opener(_NoRedirects(), {}).open(req, timeout=timeout) as r:
+            return int(r.getcode() or 0)
+    except urllib.error.HTTPError as e:
+        return int(e.code)
 
 
 def normalize_url(raw):
@@ -167,16 +250,33 @@ def _why(err):
     return (str(r) or type(r).__name__)[:160]
 
 
-def http_check(url, keyword=None, timeout=12):
-    """Load the page. Returns {code, ms, error, final_url, redirects, bytes, keyword_found, headers, server}."""
+# What a broken site says while its server still answers "200 OK". Only looked for on small pages, and never when the
+# owner's own "text that must be on the page" was found, so an article about these errors is not mistaken for one.
+BROKEN_PAGES = [("error establishing a database connection", "Error establishing a database connection"),
+                ("there has been a critical error on this website", "There has been a critical error on this website"),
+                ("fatal error: uncaught", "PHP fatal error"),
+                ("this account has been suspended", "This account has been suspended")]
+BROKEN_MAX_BYTES = 20000
+
+
+def broken_text(html):
+    """The error a small page shows instead of its content, or None."""
+    low = html.lower()
+    return next((label for needle, label in BROKEN_PAGES if needle in low), None) if len(low) <= BROKEN_MAX_BYTES else None
+
+
+def http_check(url, keyword=None, timeout=12, forbid=None):
+    """Load the page. Returns {code, ms, error, final_url, redirects, bytes, keyword_found, forbid_found, broken,
+    challenge, ip, headers, server}."""
     out = {"code": None, "ms": None, "error": None, "final_url": url, "redirects": 0, "bytes": None,
-           "keyword_found": None, "headers": None, "server": None}
+           "keyword_found": None, "headers": None, "server": None, "forbid_found": None, "broken": None, "challenge": None, "ip": None}
     host = host_of(url)
     if not host or _private_ip(host) or not _resolves_public(host):
         out["error"] = "Blocked: that address is inside a private network"
         return out
     red = _Redirects()
-    opener = urllib.request.build_opener(red, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    seen: dict = {}
+    opener = _opener(red, seen)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/json,*/*;q=0.8",
                                                "Accept-Encoding": "identity", "Cache-Control": "no-cache"})
     t0 = time.monotonic()
@@ -211,13 +311,23 @@ def http_check(url, keyword=None, timeout=12):
     present["https"] = out["final_url"].startswith("https://")
     out["headers"] = present
     out["server"] = (hdrs.get("server") or "")[:60] or None
-    if keyword:
+    out["ip"] = seen.get("ip")
+    if "challenge" in (hdrs.get("cf-mitigated") or "").lower():
+        out["challenge"] = "Cloudflare"
+    elif "challenge" in (hdrs.get("x-vercel-mitigated") or "").lower():
+        out["challenge"] = "Vercel"
+    if not out.get("body_error"):
         try:
             charset = resp.headers.get_content_charset() or "utf-8"
-        except Exception:  # noqa: BLE001
-            charset = "utf-8"
-        if not out.get("body_error"):
-            out["keyword_found"] = keyword.lower() in body.decode(charset, "replace").lower()
+            page = body.decode(charset, "replace")
+        except Exception:  # noqa: BLE001 - a charset Python doesn't know
+            page = body.decode("utf-8", "replace")
+        if keyword:
+            out["keyword_found"] = keyword.lower() in page.lower()
+        if forbid:
+            out["forbid_found"] = forbid.lower() in page.lower()
+        if not out["keyword_found"]:
+            out["broken"] = broken_text(page)
     return out
 
 
@@ -228,7 +338,8 @@ def cert_check(host, timeout=8):
         if _private_ip(host) or not _resolves_public(host):
             return {"expires": None, "issuer": None, "error": "Blocked: private network address"}
         ctx = ssl.create_default_context()
-        with socket.create_connection((host, 443), timeout=timeout) as sock:
+        connect = socket.create_connection if urllib.request.getproxies() else _public_connect({})
+        with connect((host, 443), timeout=timeout) as sock:
             with ctx.wrap_socket(sock, server_hostname=host) as s:
                 cert = dict(s.getpeercert() or {})
     except ssl.SSLCertVerificationError as e:
@@ -276,7 +387,7 @@ def simulate(profile, seed):
     headers["https"] = True
     out = {"code": 200, "ms": ms, "error": None, "final_url": profile.get("url"), "redirects": profile.get("redirects", 0),
            "bytes": int(profile.get("bytes", 60000) * rnd.uniform(.97, 1.03)), "keyword_found": True if profile.get("keyword") else None,
-           "headers": headers, "server": profile.get("server", "nginx")}
+           "headers": headers, "server": profile.get("server", "nginx"), "ip": None}
     if profile.get("down") or rnd.random() < profile.get("flaky", 0.0):
         code = profile.get("code", 502)
         if code:

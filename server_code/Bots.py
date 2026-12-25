@@ -5,6 +5,7 @@ Anvil Scheduled Tasks (SCHEDULED_TASKS in tools/sync_to_anvil.py) call:
   bot_daily  06:00 UTC: certificate + domain inspector, janitor (old raw data), morning digest
 Each robot run is logged in bot_runs. Admin -> Robots can pause them all (setting "bots_paused") or run one now.
 """
+import concurrent.futures
 import datetime as dt
 import time
 
@@ -15,17 +16,18 @@ import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import Monitor, Incidents, Alerts, Beacon
+from . import Monitor, Incidents, Alerts, Beacon, Maintenance
 
 TICK_BUDGET_S = 240   # a sweep stops before the next one starts
 CHECKS_PER_TICK = 120
+SIDE_BY_SIDE = 10     # sites loaded at the same time: one hanging site no longer holds up the ones after it
 DOWN_TIMEOUT_S = 8    # sites already known to be down get a shorter wait, and go last, so they can't hold up the rest
 
 BOTS = [
     {"key": "uptime", "name": "Uptime sweeper", "icon": "pulse", "cron": "*/5 * * * *", "every": "every 5 min",
-     "does": "Loads each site when its turn comes (every hour by default, so 24 check-ins a day). A failure is retried "
-             "2 minutes later before anyone is alarmed (you choose after how many failures), the robot first checks its own "
-             "connection so its own hiccups never count, and a site that's down is checked every 5 minutes until it's back."},
+     "does": "Loads each site when its turn comes (every hour by default, so 24 check-ins a day). A failure gets a "
+             "second look 2 minutes later before anyone is alarmed (you choose after how many failures), the robot first checks its own "
+             "connection so its own hiccups never count, sites that fail together come as one alert, and a site that's down is checked every 5 minutes until it's back."},
     {"key": "beacon", "name": "Beacon listener", "icon": "radar", "cron": "always on", "every": "always on",
      "does": "Receives page views and JavaScript errors from the snippet on your pages: no cookies, after the page has loaded."},
     {"key": "silence", "name": "Silence detector", "icon": "bell", "cron": "*/5 * * * *", "every": "every 5 min",
@@ -60,23 +62,57 @@ def run_bot(key, fn, demo=False):
 
 
 # ----------------------------------------------------------------------------------------------- the sweeps
-def sweep_uptime(budget_s=TICK_BUDGET_S):
+def sweep_uptime(budget_s=TICK_BUDGET_S, second_look=False):
+    """Check every site that is due, SIDE_BY_SIDE at a time (only the network part runs in threads). second_look: stay two
+    minutes longer when something just failed and look again in this same run, so an outage is confirmed right away."""
     start, now = time.monotonic(), C.now()
     due = [s for s in app_tables.sites.search(paused=q.not_(True))
            if s["next_check"] is None or C.utc(s["next_check"]) <= now]
     # healthy sites first; sites already down (often timing out) last, with a shorter wait
     due.sort(key=lambda s: (s["status"] == "down", C.utc(s["next_check"]) or now))
-    n, problems = 0, 0
-    for s in due[:CHECKS_PER_TICK]:
-        if time.monotonic() - start > budget_s:
+    n, problems, line_down, looked = 0, 0, False, 0
+    batch = due[:CHECKS_PER_TICK]
+    while batch:
+        Alerts.hold()
+        try:
+            a, b, line_down = _check_all(batch, start, budget_s)
+        finally:
+            Alerts.release()
+        n, problems = n + a, problems + b
+        if line_down or not second_look:
             break
-        r = Monitor.run_check(s, timeout=DOWN_TIMEOUT_S if s["status"] == "down" else 12)
-        if r["state"] == "skipped":
-            # the robot's own connection is down: stop here, the rest stay due for the next tick
-            return n, "Paused the sweep after %d site%s: the robot's own connection failed (not counted)" % (n, "" if n == 1 else "s")
-        n += 1
-        problems += 1 if r["state"] != "up" else 0
-    return n, "Checked %d site%s, %d with a problem" % (n, "" if n == 1 else "s", problems) if n else "Nothing was due"
+        again = [s for s in batch if s["status"] == "retrying" and not Monitor.simulated(s)]
+        wait = max([(C.utc(s["next_check"]) - C.now()).total_seconds() for s in again] or [0])
+        if not again or time.monotonic() - start + wait + 15 > budget_s:
+            break
+        time.sleep(max(0, wait))
+        batch = [s for s in (C.row_by_id(app_tables.sites, s.get_id()) for s in again) if s is not None and not s["paused"]]
+        looked += len(batch)
+    if line_down:
+        # the robot's own connection is down: stop here, the rest stay due for the next tick
+        return n, "Paused the sweep after %d site%s: the robot's own connection failed (not counted)" % (n, "" if n == 1 else "s")
+    if not n:
+        return 0, "Nothing was due"
+    return n, "Checked %d site%s, %d with a problem" % (n, "" if n == 1 else "s", problems) + (", %d second look%s" % (looked, "" if looked == 1 else "s") if looked else "")
+
+
+def _check_all(sites, start, budget_s):
+    """(checked, with a problem, the robot's own line is down)."""
+    n = problems = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=SIDE_BY_SIDE) as pool:
+        for i in range(0, len(sites), SIDE_BY_SIDE):
+            if time.monotonic() - start > budget_s:
+                break
+            group = sites[i:i + SIDE_BY_SIDE]
+            jobs = [None if Monitor.simulated(s) else pool.submit(Monitor.fetch, *Monitor.fetch_args(s, DOWN_TIMEOUT_S if s["status"] == "down" else 12))
+                    for s in group]
+            for s, job in zip(group, jobs):
+                r = Monitor.run_check(s, result=job.result() if job is not None else None)
+                if r["state"] == "skipped":
+                    return n, problems, True
+                n += 1
+                problems += 1 if r["state"] != "up" else 0
+    return n, problems, False
 
 
 def sweep_heartbeats():
@@ -99,7 +135,7 @@ def sweep_silence():
         hours = s["quiet_hours"]
         if not hours:
             continue
-        if (now - C.utc(s["last_beat"])).total_seconds() > hours * 3600:
+        if (now - C.utc(s["last_beat"])).total_seconds() > hours * 3600 and Maintenance.active_for(s, now) is None:
             n += 1
             Incidents.open_incident(s["owner"], "silence", "%s: no visitors for %d hours" % (s["name"], hours),
                                     "The beacon last heard from a visitor at %s UTC. Was the snippet removed, or is the site "
@@ -147,7 +183,7 @@ def digest():
         lines = ["Good morning! Your fleet in the last 24 hours:", ""]
         since = C.now() - dt.timedelta(hours=24)
         for s in sites:
-            checks = [c for c in app_tables.checks.search(site=s, at=q.greater_than(since)) if c["source"] != Monitor.NETWORK_SOURCE]
+            checks = [c for c in app_tables.checks.search(site=s, at=q.greater_than(since)) if c["source"] not in Monitor.UNCOUNTED]
             up = sum(1 for c in checks if c["ok"])
             pct = "%.2f%%" % (100.0 * up / len(checks)) if checks else "no checks"
             d = Monitor.daily_row(s, (C.now() - dt.timedelta(days=1)).date())
@@ -176,7 +212,9 @@ SWEEPS = {"uptime": sweep_uptime, "heartbeat": sweep_heartbeats, "silence": swee
 def bot_tick():
     if paused():
         return "paused"
-    return [run_bot(k, SWEEPS[k]) for k in ("uptime", "heartbeat", "silence")]
+    # the uptime sweep last: it may stay a few minutes for a second look
+    out = [run_bot(k, SWEEPS[k]) for k in ("heartbeat", "silence")]
+    return out + [run_bot("uptime", lambda: sweep_uptime(second_look=True))]
 
 
 @anvil.server.background_task

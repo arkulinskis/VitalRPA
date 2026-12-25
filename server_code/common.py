@@ -126,6 +126,15 @@ def utc(v):
     return v.astimezone(dt.timezone.utc)
 
 
+def col(row, name, default=None):
+    """A column that was added after launch: `default` until the owner has accepted Anvil's Schema Mismatch."""
+    try:
+        v = row[name]
+    except Exception:  # noqa: BLE001 - NoSuchColumnError
+        return default
+    return default if v is None else v
+
+
 def minutes_since(v):
     v = utc(v)
     return None if v is None else (now() - v).total_seconds() / 60.0

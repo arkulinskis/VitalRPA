@@ -21,28 +21,28 @@ DEMO_USERS = [("Mara Lindqvist", C.DEMO_OWNER_EMAIL), ("Theo Martin", "theo.demo
 SITES: list = [
     dict(key="shop", name="Northwind Coffee shop", url="https://shop.northwind-coffee.example/", tags=["northwind", "shop"],
          interval=15, base=185, jitter=45, views=1450, load=1850, headers=5, bytes=91000, server="nginx", issuer="Let's Encrypt",
-         ssl_days=63, domain_days=212, quiet=6, errors=6, keyword="Add to cart"),
+         ssl_days=63, domain_days=212, quiet=6, errors=6, keyword="Add to cart", rack="Hetzner web-1"),
     dict(key="www", name="Northwind Coffee website", url="https://www.northwind-coffee.example/", tags=["northwind", "marketing"],
          interval=60, base=240, jitter=50, views=820, load=1400, headers=4, bytes=64000, server="cloudflare", issuer="Google Trust Services",
          ssl_days=71, domain_days=212, quiet=12),
     dict(key="dental", name="Harbor Dental Clinic", url="https://harbordental.example/", tags=["clients"], interval=30, base=430,
          jitter=90, views=150, load=2600, headers=2, bytes=148000, server="Apache", issuer="Sectigo", ssl_days=118, domain_days=330,
-         quiet=24, down=True, down_h=3, code=502),
+         quiet=24, rack="cPanel box 3", down=True, down_h=3, code=502),
     dict(key="realty", name="Pinecrest Realty", url="https://pinecrest-realty.example/listings", tags=["clients"], interval=60,
          base=2750, jitter=300, slow_ms=2000, views=320, load=4800, headers=3, bytes=412000, server="Apache", issuer="Let's Encrypt",
-         ssl_days=40, domain_days=150, quiet=24, errors=2),
+         ssl_days=40, domain_days=150, quiet=24, errors=2, rack="cPanel box 3"),
     dict(key="api", name="Atlas Freight API", url="https://api.atlasfreight.example/health", tags=["clients", "api"], interval=15,
          base=92, jitter=18, headers=6, bytes=180, server="envoy", issuer="Amazon", ssl_days=255, domain_days=600,
-         keyword='"status":"ok"', views=0),
+         keyword='"status":"ok"', views=0, rack="AWS us-east-1"),
     dict(key="bakery", name="Little Fern Bakery", url="https://littlefern.example/", tags=["clients"], interval=60, base=310,
-         jitter=70, views=95, load=1700, headers=1, bytes=83000, server="LiteSpeed", issuer="Let's Encrypt", ssl_days=6,
-         domain_days=95, quiet=48),
+         jitter=70, views=95, load=1700, headers=1, bytes=83000, server="Apache", issuer="Let's Encrypt", ssl_days=6,
+         domain_days=95, quiet=48, rack="cPanel box 3"),
     dict(key="law", name="Maple & Co. Law", url="https://maplelaw.example/", tags=["clients"], interval=60, base=360, jitter=60,
          views=70, load=1500, headers=3, bytes=71000, server="nginx", issuer="DigiCert", ssl_days=190, domain_days=21, quiet=24,
-         silent_h=30),
+         silent_h=30, rack="Hetzner web-1"),
     dict(key="staging", name="Northwind staging", url="https://staging.northwind-coffee.example/", tags=["northwind"], interval=60,
          base=520, jitter=80, views=0, headers=2, bytes=91000, server="nginx", issuer="Let's Encrypt", ssl_days=50, domain_days=212,
-         paused=True),
+         paused=True, rack="Hetzner web-1"),
 ]
 _BY_URL = {p["url"]: p for p in SITES}
 
@@ -120,7 +120,7 @@ HEARTBEATS = [
 ]
 
 # Tables that hold demo rows (each has an is_demo column). Children before parents.
-DEMO_TABLES = ["reports", "actions_log", "bot_runs", "jserrors", "checks", "daily", "incidents", "playbooks", "status_pages", "heartbeats",
+DEMO_TABLES = ["status_updates", "maintenance", "reports", "actions_log", "bot_runs", "jserrors", "checks", "daily", "incidents", "playbooks", "status_pages", "heartbeats",
                "sites"]
 
 
@@ -145,6 +145,31 @@ def ensure_extras():
     owner = app_tables.users.get(email=C.DEMO_OWNER_EMAIL)
     if owner is not None and app_tables.reports.get(token=SAMPLE_REPORT["token"]) is None:
         _add_report(owner, C.now())
+    page = app_tables.status_pages.get(slug="northwind")
+    if owner is not None and page is not None and page["is_demo"] and not C.get_setting("demo_extras_2"):
+        C.set_setting("demo_extras_2", True)
+        _add_page_extras(owner, page, C.now())
+
+
+def _add_page_extras(owner, page, now):
+    """Planned work and a written update, so the sample shows both (2026-12-25)."""
+    try:
+        if len(app_tables.maintenance.search(is_demo=True)):
+            return
+        sunday = (now + dt.timedelta(days=(6 - now.weekday()) % 7 or 7)).replace(hour=2, minute=0, second=0, microsecond=0) - dt.timedelta(days=28)
+        app_tables.maintenance.add_row(owner=owner, title="Weekly updates on Hetzner web-1", note="Pages may be slow for a few minutes.", site_ids=[],
+                                       tag="northwind", starts=sunday, minutes=60, repeat="weekly", tz="Europe/Berlin", public=True, created=now, is_demo=True)
+        t = now - dt.timedelta(days=3, hours=2)
+        at = lambda m: C.iso(t + dt.timedelta(minutes=m))
+        app_tables.status_updates.add_row(
+            page=page, owner=owner, title="Checkout was slow for some customers", state="resolved", created=t, updated=t + dt.timedelta(minutes=41),
+            resolved=t + dt.timedelta(minutes=41), is_demo=True, entries=[
+                {"at": at(0), "state": "investigating", "text": "Some customers wait longer than usual at checkout. Orders still go through."},
+                {"at": at(16), "state": "identified", "text": "A stock sync was running at the same time as the morning rush. We stopped it."},
+                {"at": at(41), "state": "resolved", "text": "Checkout is fast again. The sync now runs at night."}])
+    except AttributeError as e:  # the tables arrive with the Schema Mismatch: try again next time
+        C.set_setting("demo_extras_2", False)
+        print("sample extras wait for the new tables: %r" % (e,))
 
 
 def _add_report(owner, now):
@@ -380,11 +405,13 @@ def load():
                                                  ("digest", 300, 0, "Sent 0 digests")])]
     C.add_rows(app_tables.bot_runs, runs)
 
-    app_tables.status_pages.add_row(owner=owner, slug="northwind", title="Northwind Coffee",
+    page = app_tables.status_pages.add_row(owner=owner, slug="northwind", title="Northwind Coffee",
                                     intro="Live status of our online shop and website, checked around the clock by robots.",
                                     site_ids=[sites["shop"].get_id(), sites["www"].get_id(), sites["api"].get_id()], public=True,
                                     created=now - dt.timedelta(days=80), is_demo=True)
     _add_report(owner, now)
+    _add_page_extras(owner, page, now)
+    C.set_setting("demo_extras_2", True)
     C.set_setting("demo", "loaded")
     C.set_setting("demo_alive", C.iso(now))
     return counts()
