@@ -34,13 +34,13 @@ def items_for(sites, me=None):
         base = {"site_id": s.get_id(), "site": s["name"], "host": host[4:] if host.startswith("www.") else host,
                 "inspected": C.iso(s["inspected"]), "can_edit": C.can_edit(s, me), "paused": bool(s["paused"])}
         if (s["url"] or "").startswith("https://"):
-            days = Monitor.days_left(s["ssl_expires"])
+            days, (_, stuck) = Monitor.days_left(s["ssl_expires"]), Monitor.cert_state(s)
             out.append(dict(base, kind="cert", label="Certificate", date=C.iso(s["ssl_expires"]), days=days,
-                            detail=("Issued by %s" % s["ssl_issuer"]) if s["ssl_issuer"] else "", error=s["ssl_error"] or "",
+                            detail=("Issued by %s" % s["ssl_issuer"]) if s["ssl_issuer"] else "", error=s["ssl_error"] or "", stuck=stuck,
                             group=_group(days, s["ssl_error"])))
         days = Monitor.days_left(s["domain_expires"])
         out.append(dict(base, kind="domain", label="Domain", date=C.iso(s["domain_expires"]), days=days,
-                        detail=Probe.registrable_domain(host), error=s["domain_error"] or "",
+                        detail=Probe.registrable_domain(host), error=s["domain_error"] or "", stuck=False,
                         group="none" if days is None else _group(days, None)))
     out.sort(key=lambda i: (i["days"] is None, i["days"] if i["days"] is not None else 0, str(i["site"]).lower()))
     return out
@@ -57,6 +57,7 @@ def get_renewals(sample=None):
     items = items_for(sites, me)
     groups = [{"key": k, "label": label, "items": [i for i in items if i["group"] == k]} for k, label in GROUPS]
     return {"mode": mode, "has_own": C.has_fleet(me), "groups": groups, "total": len(items),
+            "stuck": sum(1 for i in items if i["stuck"]),
             "soon": sum(1 for i in items if i["group"] in ("week", "month"))}
 
 

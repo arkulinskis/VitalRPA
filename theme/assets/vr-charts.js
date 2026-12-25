@@ -2,7 +2,7 @@
    that Python would be slow to make: the 24-hour strip, 90-day uptime bars, sparklines, column bars, bar lists and the
    response-time line chart (hover crosshair), plus one shared tooltip for every [data-tip] mark, copy-to-clipboard and
    the beacon snippet. Python reaches it through client_code/vr.py and Components/Chart:
-     VR.render(el, kind, dataJson, optsJson)   kind: cells | uptimeBars | spark | colbars | blist | lineChart
+     VR.render(el, kind, dataJson, optsJson)   kind: cells | uptimeBars | spark | colbars | blist | lineChart | horizon
      VR.copy(text) -> Promise<bool>            VR.snippet(key, endpoint) -> the beacon (under 1 KB) */
 (function () {
   'use strict';
@@ -102,12 +102,49 @@
       '<div class="vr-axis"><span>' + VR.stamp(series[0][0]) + '</span><span>' + VR.stamp(series[Math.floor(series.length / 2)][0]) + '</span><span>' + VR.stamp(series[series.length - 1][0]) + ' UTC</span></div>';
   };
 
-  var KINDS = { cells: VR.cells, uptimeBars: VR.uptimeBars, spark: VR.spark, colbars: VR.colbars, blist: VR.blist, lineChart: VR.lineChart };
+  /* The next 90 days as a line with one flag per date. items: [{id, site, kind: cert|domain, days, stuck}], soonest first.
+     Flags climb to the first free row, so names never overlap; past six rows a flag keeps its dot and its tooltip only.
+     Needs the real width, so it is drawn for el.clientWidth and again when that changes. */
+  VR.horizon = function (items, opts, el) {
+    items = (items || []).filter(function (i) { return i.days != null && i.days <= 90; });
+    if (el && window.ResizeObserver && !el._horizon) {
+      el._horizon = { w: 0 };
+      new ResizeObserver(function () {
+        var w = el.clientWidth;
+        if (w && Math.abs(w - el._horizon.w) > 8) el.innerHTML = VR.horizon(el._horizon.items, {}, el);
+      }).observe(el);
+    }
+    var W = (el && el.clientWidth) || 900, small = W < 560, ROW = 26, MAX = small ? 9 : 6, pad = 8;
+    if (el && el._horizon) { el._horizon.w = W; el._horizon.items = items; }
+    var X = function (d) { return pad + Math.max(0, d) / 90 * (W - pad * 2); }, lanes = [];
+    var flags = items.map(function (i) {
+      var x = X(i.days), left = i.days < 0 ? 'expired' : i.days === 0 ? 'today' : i.days + ' d';
+      var name = i.site.length > 22 ? i.site.slice(0, 21) + '\u2026' : i.site, w = (name.length + left.length + 1) * 7.4 + 34;
+      var flip = x + w > W, a = flip ? x - w : x - 6, b = flip ? x + 6 : x + w, lane = 0;
+      while (lane < MAX && (lanes[lane] || []).some(function (s) { return a < s[1] && b > s[0]; })) lane++;
+      var named = lane < MAX;
+      if (named) (lanes[lane] = lanes[lane] || []).push([a, b]);
+      return { i: i, x: x, left: left, name: name, flip: flip, lane: named ? lane : 0, named: named };
+    });
+    var H = Math.max(1, lanes.length) * ROW + 12;
+    return '<div class="vr-hz" role="img" aria-label="' + items.length + ' certificate and domain dates in the next 90 days. The list below has every one."><div class="hz-sky" style="height:' + H + 'px">' +
+      '<span class="hz-soon" style="width:' + X(30) + 'px"></span>' +
+      flags.map(function (f) {
+        var i = f.i, tone = i.stuck || i.days <= 7 ? 'bad' : i.days <= 30 ? 'warn' : 'good', up = 8 + f.lane * ROW;
+        var tip = i.site + '\n' + (i.kind === 'cert' ? 'Certificate' : 'Domain') + ' \u00b7 ' + (i.days < 0 ? 'expired' : f.left === 'today' ? 'today' : i.days + ' days left') + (i.stuck ? '\nShould have renewed by itself' : '');
+        return '<span class="hz-flag ' + tone + (f.flip ? ' flip' : '') + '" style="left:' + f.x.toFixed(1) + 'px;height:' + (up + 12) + 'px" data-tip="' + esc(tip) + '">' +
+          '<i class="' + esc(i.kind) + '"></i>' + (f.named ? '<b>' + esc(f.name) + ' <em>' + f.left + '</em></b>' : '') + '</span>';
+      }).join('') + '</div><div class="hz-axis">' + [0, 30, 60, 90].map(function (d) {
+        return '<span style="left:' + X(d) + 'px" class="' + (d === 90 ? 'end' : d ? '' : 'start') + '">' + (d ? d + (small ? ' d' : ' days') : 'today') + '</span>';
+      }).join('') + '</div><p class="hz-key"><span><i class="cert"></i>certificate</span><span><i class="domain"></i>domain</span></p></div>';
+  };
+
+  var KINDS = { cells: VR.cells, uptimeBars: VR.uptimeBars, spark: VR.spark, colbars: VR.colbars, blist: VR.blist, lineChart: VR.lineChart, horizon: VR.horizon };
   /* Draw one chart into el (Python: vr.draw / Components/Chart). */
   VR.render = function (el, kind, dataJson, optsJson) {
     if (!el) return;
     var f = KINDS[kind];
-    el.innerHTML = f ? f(dataJson ? JSON.parse(dataJson) : null, optsJson ? JSON.parse(optsJson) : {}) : '';
+    el.innerHTML = f ? f(dataJson ? JSON.parse(dataJson) : null, optsJson ? JSON.parse(optsJson) : {}, el) : '';
   };
 
   /* Copy text; resolves true when it worked. */

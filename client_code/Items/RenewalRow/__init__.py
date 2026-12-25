@@ -24,9 +24,11 @@ class RenewalRow(RenewalRowTemplate):
         else:
             text = "today" if d == 0 else "%d day%s left" % (d, "" if d == 1 else "s")
             cls = "bad" if d <= 7 else "warn" if d <= 30 else "good"
+            if i.get("stuck"):
+                cls = "bad"
         n["days"].textContent = text
         n["days"].className = "ui-badge rn-days " + cls
-        n["detail"].textContent = i.get("error") or i.get("detail") or ""
+        n["detail"].textContent = i.get("error") or ("Should have renewed by itself: check the renewal job" if i.get("stuck") else i.get("detail")) or ""
         n["read"].textContent = (" \u00b7 read " + state.ago(i["inspected"])) if i.get("inspected") else " \u00b7 not read yet"
         self.inspect_button.visible = bool(i.get("can_edit"))
         state.set_control_attr(self.inspect_button, "aria-label", "Inspect %s now" % (i.get("site") or "this site"))

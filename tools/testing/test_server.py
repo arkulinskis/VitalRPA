@@ -248,6 +248,18 @@ assert T.incidents.get(site=site_row, kind="ssl", resolved=None)["severity"] == 
 CERT["days"] = 80
 ok(call("inspect_now", sid))
 assert T.incidents.get(site=site_row, kind="ssl", resolved=None) is None
+# self-renewing certificates: stuck ones are caught at 20 of 90 days, a healthy 6-day one stays quiet
+MO = M["Monitor"]
+assert [MO.cert_warn_days(*a) for a in (("Let's Encrypt", 90), ("Let's Encrypt", 45), ("Let's Encrypt", 6), ("DigiCert", 200), ("Let's Encrypt", None))] == [20, 10, 1, 14, 14]
+_old_cert = P.cert_check
+P.cert_check = lambda host, timeout=8: {"expires": dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=18, hours=2), "issuer": "Let's Encrypt", "error": None, "life": 90}
+ok(call("inspect_now", sid))
+assert "renew by themselves" in T.incidents.get(site=site_row, kind="ssl", resolved=None)["detail"] and site_row["ssl_life"] == 90
+_r = call("get_renewals")
+assert _r["stuck"] == 1 and any(i["stuck"] and i["kind"] == "cert" for g in _r["groups"] for i in g["items"])
+P.cert_check = _old_cert
+ok(call("inspect_now", sid))
+assert T.incidents.get(site=site_row, kind="ssl", resolved=None) is None
 
 # someone else's site
 as_user(bob)

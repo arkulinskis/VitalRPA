@@ -351,7 +351,10 @@ def cert_check(host, timeout=8):
     for part in cert.get("issuer", ()):
         for k, v in part:
             issuer[k] = v
-    return {"expires": expires, "issuer": (issuer.get("organizationName") or issuer.get("commonName") or "")[:80], "error": None}
+    life = None
+    if cert.get("notBefore"):
+        life = round((ssl.cert_time_to_seconds(str(cert["notAfter"])) - ssl.cert_time_to_seconds(str(cert["notBefore"]))) / 86400)
+    return {"expires": expires, "issuer": (issuer.get("organizationName") or issuer.get("commonName") or "")[:80], "error": None, "life": life}
 
 
 def domain_check(host, timeout=12):
@@ -399,7 +402,7 @@ def simulate(profile, seed):
 
 def simulate_cert(profile):
     days = profile.get("ssl_days", 70)
-    return {"expires": _soon(days, 9), "issuer": profile.get("issuer", "Let's Encrypt"), "error": None}
+    return {"expires": _soon(days, 9), "issuer": profile.get("issuer", "Let's Encrypt"), "error": None, "life": 90}
 
 
 def simulate_domain(profile, host):

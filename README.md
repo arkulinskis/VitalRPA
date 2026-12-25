@@ -68,7 +68,7 @@ sign-up, feedback, Privacy & Terms.
   (`/_/api/renewals.ics?t=...`, https + webcal, Google/Apple/Outlook) with reminders 14 and 3 days before.
 - **Broken pages and firewalls:** a page that answers 200 with a database error, a PHP failure or nothing at all counts as down; "text that
   must not appear" catches the rest. When a site's protection turns the robots away the state is "Robots blocked", not down.
-- **Calm robots:** a failure gets a second look two minutes later in the same run. Settings and Add site have "Alert after: 1 / 2 (recommended) / 3 / 5 failed checks in a row"; before a
+- **Calm robots:** a failure gets a second look two minutes later, in a small task of its own so the other sites are never held up. Settings and Add site have "Alert after: 1 / 2 (recommended) / 3 / 5 failed checks in a row"; before a
   failure with no HTTP answer counts, the robot checks its own connection (google generate_204, then Cloudflare), and if
   that is down too the check shows "Not counted" and nothing else changes.
 - **Profile:** name, theme, password reset, alert email, morning digest.

@@ -21,7 +21,7 @@ from . import DemoData, Lifetime, Limits, Maintenance
 
 RESERVED = {"admin", "api", "app", "status", "vitalrpa", "login", "signup", "help", "support", "www", "demo", "test"}
 STATE = {"up": "operational", "slow": "degraded", "retrying": "operational", "down": "outage", "paused": "maintenance",
-         "pending": "operational", "maintenance": "maintenance", "blocked": "operational"}
+         "pending": "waiting", "maintenance": "maintenance", "blocked": "operational"}
 UPDATE_STATES = {"investigating": "Investigating", "identified": "Cause found", "monitoring": "Watching the fix", "resolved": "Resolved",
                  "notice": "Notice"}
 GONE = "There's no public status page at this address."
@@ -49,6 +49,8 @@ def _state(site, windows=None):
 
 
 def _overall(states):
+    if states and all(s == "waiting" for s in states):
+        return "waiting"
     return next((s for s in ("outage", "degraded", "maintenance") if s in states), "operational")
 
 
@@ -314,7 +316,7 @@ def status_rss(p=None, **kw):
     return anvil.server.HttpResponse(200, body, headers={"Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=300"})
 
 
-BADGE = {"operational": ("all good", "#0f7a37"), "degraded": ("slow", "#9a5b00"), "maintenance": ("planned work", "#4a5568"), "outage": ("down", "#cf2330")}
+BADGE = {"waiting": ("not checked yet", "#4a5568"), "operational": ("all good", "#0f7a37"), "degraded": ("slow", "#9a5b00"), "maintenance": ("planned work", "#4a5568"), "outage": ("down", "#cf2330")}
 
 
 def badge_svg(label, state, uptime):

@@ -75,7 +75,8 @@ INCIDENTS = [
     ("down", "dental", 3, None, "critical", "Harbor Dental Clinic is down", "HTTP 502 Bad Gateway", None),
     ("slow", "realty", 5, None, "warning", "Pinecrest Realty is slow", "5 slow checks in a row (latest 2,870 ms)", None),
     ("ssl", "bakery", 26, None, "warning", "Little Fern Bakery: certificate expires in 6 days",
-     "Issued by Let's Encrypt. Renew it, or check that auto-renewal still works.", None),
+     "Let's Encrypt certificates renew by themselves, and this one should have by now. The renewal job on the server has probably "
+     "stopped: run it by hand and read its error.", None),
     ("silence", "law", 6, None, "warning", "Maple & Co. Law: no visitors for 24 hours",
      "The beacon last heard from a visitor 30 hours ago. Was the snippet removed, or is the site broken for real visitors?", None),
     ("domain", "law", 50, None, "warning", "Maple & Co. Law: domain expires in 21 days", "maplelaw.example must be renewed at the registrar.", None),

@@ -3,7 +3,7 @@ from anvil import *
 from ._anvil_designer import PageRowTemplate
 from ... import router, state
 
-LED = {"operational": "up", "degraded": "slow", "maintenance": "maintenance", "outage": "down"}
+LED = {"operational": "up", "degraded": "slow", "maintenance": "maintenance", "outage": "down", "waiting": "pending"}
 
 
 class PageRow(PageRowTemplate):

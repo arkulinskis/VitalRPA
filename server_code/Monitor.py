@@ -30,6 +30,10 @@ SLOW_STREAK = 3
 RETRY_MIN = 2
 DOWN_EVERY_MIN = 5
 SSL_WARN_DAYS = 14
+# These issuers only hand out certificates that a program renews by itself, with a third of the lifetime left. One that is
+# still there with less than about a fifth left was not renewed: the job on the server has probably stopped.
+AUTO_ISSUERS = ("let's encrypt", "google trust services", "zerossl")
+AUTO_LATE = 0.22
 DOMAIN_WARN_DAYS = 30
 INTERVALS = [5, 15, 30, 60, 180, 360, 720, 1440]
 
@@ -264,9 +268,12 @@ def inspect(site):
         days = _days_left(cert["expires"])
         if cert["error"]:
             Incidents.open_incident(site["owner"], "ssl", "%s: certificate problem" % name, cert["error"], site=site, severity="critical")
-        elif days is not None and days <= SSL_WARN_DAYS:
+        elif days is not None and days <= cert_warn_days(cert["issuer"], cert.get("life")):
             sev = "critical" if days <= 3 else "warning"
             Incidents.open_incident(site["owner"], "ssl", "%s: certificate expires in %s" % (name, _plural_days(days)),
+                                    ("%s certificates renew by themselves, and this one should have by now. The renewal job on the "
+                                     "server has probably stopped: run it by hand and read its error." % cert["issuer"])
+                                    if cert.get("life") and self_renewing(cert["issuer"]) else
                                     "Issued by %s. Renew it, or check that auto-renewal still works." % (cert["issuer"] or "?"),
                                     site=site, severity=sev)
         else:
@@ -282,8 +289,31 @@ def inspect(site):
     elif ddays is not None:
         Incidents.resolve(site=site, kind="domain", how="Domain renewed (%s left)" % _plural_days(ddays))
     site.update(**changes)
+    set_extra(site, ssl_life=(cert or {}).get("life"))
     return {"ssl_days": _days_left(changes.get("ssl_expires")), "ssl_error": changes.get("ssl_error"),
             "domain_days": ddays, "domain_error": dom["error"]}
+
+
+def self_renewing(issuer):
+    return any(a in (issuer or "").lower() for a in AUTO_ISSUERS)
+
+
+def cert_warn_days(issuer, life):
+    """Days left at which a certificate needs a person: 14, or for self-renewing ones a share of their lifetime
+    (90 days: 20, 45 days: 10, 6 days: 1), so short ones do not cry wolf and stuck ones are caught early."""
+    return max(1, round(life * AUTO_LATE)) if life and self_renewing(issuer) else SSL_WARN_DAYS
+
+
+def cert_state(site):
+    """(needs a person, renewal looks stuck) for a site's certificate."""
+    days, issuer = _days_left(site["ssl_expires"]), site["ssl_issuer"]
+    life = C.col(site, "ssl_life") or (90 if site["is_demo"] and self_renewing(issuer) else None)
+    if site["ssl_error"]:
+        return True, False
+    if days is None:
+        return False, False
+    due = days <= cert_warn_days(issuer, life)
+    return due, bool(due and life and self_renewing(issuer))
 
 
 def _days_left(when):

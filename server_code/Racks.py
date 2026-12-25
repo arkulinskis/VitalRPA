@@ -38,7 +38,7 @@ def key_of(site, names=None):
         return "net:" + net, net, False
     if ip:
         return "ip:" + ip, "Server " + ip, True
-    return "new", "Not visited yet", False
+    return "new", "Server not known yet", False
 
 
 def names_for(sites):

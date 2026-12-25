@@ -153,7 +153,7 @@ def get_console(sample=None):
               "views": sum(s["views"] for s in out), "visitors": sum(s["visitors"] for s in out),
               "avg_ms": int(sum(ms) / len(ms)) if ms else None, "checks24": len(checks),
               "up24": _pct(sum(1 for c in checks if c["ok"]), len(checks)),
-              "certs_soon": sum(1 for s in out if (s["ssl_days"] is not None and s["ssl_days"] <= 14) or s["ssl_error"])}
+              "certs_soon": sum(1 for s in sites if Monitor.cert_state(s)[0])}
     tags = sorted({t for s in out for t in s["tags"]})
     demo_owner = owners[0] if mode == "sample" else None
     return {"mode": mode, "has_own": C.has_fleet(me), "sample_owner": C.name_of(demo_owner) if demo_owner else None,

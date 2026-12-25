@@ -9,7 +9,8 @@ KEYS = ["week", "month", "quarter", "later", "none"]
 
 class Renewals(RenewalsTemplate):
     """#renewals, #renewals/sample: every certificate and domain in the fleet sorted by days left, in groups (this
-    week, within 30 / 90 days, later, no data), with Inspect now; plus the private calendar feed (.ics, https + webcal)."""
+    week, within 30 / 90 days, later, no data), with Inspect now; above it the next 90 days drawn as a line with a flag per
+    date, and a note when a self-renewing certificate has not renewed; plus the private calendar feed (.ics, https + webcal)."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
@@ -38,6 +39,15 @@ class Renewals(RenewalsTemplate):
             getattr(self, "g_" + k).visible = bool(g["items"])
             self.dom_nodes["c_" + k].textContent = str(len(g["items"]))
         self.empty.visible = not d["total"]
+        dated = [i for g in d["groups"] for i in g["items"] if i["days"] is not None]
+        self.map_part.visible = any(i["days"] <= 90 for i in dated)
+        self.horizon.show("horizon", [{"id": i["site_id"], "site": i["site"], "kind": i["kind"], "days": i["days"], "stuck": i["stuck"]}
+                                      for i in dated])
+        stuck = [i["site"] for i in dated if i["stuck"]]
+        self.stuck_note.visible = bool(stuck)
+        self.dom_nodes["stuck_text"].textContent = (
+            "%s should have renewed by itself by now. The renewal job on the server has probably stopped." % (
+                "The certificate of " + stuck[0] if len(stuck) == 1 else "%d certificates" % len(stuck))) if stuck else ""
 
     def _show_links(self, r):
         self.dom_nodes["cal_url"].textContent = r["https"]

@@ -14,6 +14,11 @@
         <a class="ui-btn sm" href="#renewals" anvil:name="back_link">Back to my fleet</a>
       </div>
 
+      <div class="rn-map" anvil:name="map_part">
+        <p class="rn-stuck" anvil:name="stuck_note"><i class="ic ic-alert"></i><span anvil:dom-node="stuck_text"></span></p>
+        <anvil-component type="VitalRPA.Components.Chart" name="horizon" prop:kind="horizon"></anvil-component>
+      </div>
+
       <div class="st-card rn-cal" anvil:name="cal_box">
         <h2 class="st-h"><i class="ic ic-calendar"></i> Your private calendar feed</h2>
         <p class="small muted st-p">Every expiry as an all-day event, with reminders 14 and 3 days before. Your calendar reads it again by itself, so new dates appear as the robots read them. Anyone with the link can see the dates, so keep it to your team.</p>

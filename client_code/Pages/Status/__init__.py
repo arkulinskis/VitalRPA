@@ -5,9 +5,9 @@ from anvil.js import window
 from ._anvil_designer import StatusTemplate
 from ... import router, state, vr
 
-TEXT = {"operational": "All systems operational", "degraded": "Some systems are slow", "maintenance": "Planned work in progress",
+TEXT = {"waiting": "Waiting for the first check", "operational": "All systems operational", "degraded": "Some systems are slow", "maintenance": "Planned work in progress",
         "outage": "Part of the service is down"}
-LED = {"operational": "up", "degraded": "slow", "maintenance": "maintenance", "outage": "down"}
+LED = {"waiting": "pending", "operational": "up", "degraded": "slow", "maintenance": "maintenance", "outage": "down"}
 
 
 class Status(StatusTemplate):

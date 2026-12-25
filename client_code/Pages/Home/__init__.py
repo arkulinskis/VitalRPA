@@ -37,7 +37,7 @@ class Home(HomeTemplate):
         self.data = d
         t, mine = d["totals"], d["mode"] == "mine"
         self.sub.text = "%s \u00b7 %s \u00b7 " % ("Your fleet" if mine else "Sample fleet", state.plural(t["sites"], "site")) + (
-            "%s robot checks in 24 h \u00b7 %s passed" % (vr.num(t["checks24"]), vr.pct(t["up24"])) if t["checks24"] else "no checks yet")
+            "%s robot %s in 24 h \u00b7 %s passed" % (vr.num(t["checks24"]), "check" if t["checks24"] == 1 else "checks", vr.pct(t["up24"])) if t["checks24"] else "no checks yet")
         self.sample_banner.visible = not mine
         self.dom_nodes["sample_owner"].textContent = d.get("sample_owner") or "demo"
         self.back_link.visible = bool(d.get("has_own")) and not mine
@@ -82,6 +82,8 @@ class Home(HomeTemplate):
             text = "Everything is paused"
         elif t["pending"] == live:
             text = "The robots are on their way"
+        elif t["pending"]:
+            text = "%d fine, %d waiting for a first visit" % (live - t["pending"], t["pending"])
         else:
             text = "All %d sites are fine" % live if live > 1 else "%s is fine" % sites[0]["name"]
         self.title.text = text
