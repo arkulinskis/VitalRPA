@@ -7,6 +7,7 @@ Rules every callable follows:
   - expected problems return C.fail("Message the user can read"); the page shows it
 """
 import datetime as dt
+from typing import Any
 import re
 
 import anvil.server
@@ -152,6 +153,13 @@ def col(row, name, default=None):
 def minutes_since(v):
     v = utc(v)
     return None if v is None else (now() - v).total_seconds() / 60.0
+
+
+def must(row) -> Any:
+    """A row that has to be there (inside a transaction, just looked at): if somebody deleted it this moment, stop here."""
+    if row is None:
+        raise LookupError("That row is gone")
+    return row
 
 
 def token(n=10, prefix=""):

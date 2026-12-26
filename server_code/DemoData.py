@@ -97,7 +97,7 @@ INCIDENTS = [
     ("down", "api", 24 * 74 + 20, 3, "critical", "Atlas Freight API is down", "Connection refused", "Back up: HTTP 200 in 90 ms"),
 ]
 
-SAMPLE_REPORT = dict(token="sample", tag="northwind", title="Northwind Coffee: website care",
+SAMPLE_REPORT: dict = dict(token="sample", tag="northwind", title="Northwind Coffee: website care",
                      note="Questions about this report? Write to Mara at ops@northwind-coffee.example.")
 
 # name, trigger, site key or None, actions, enabled, fired

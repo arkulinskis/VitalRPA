@@ -383,7 +383,7 @@ def _mask(email):
 @tables.in_transaction
 def _new_code(person_id, email):
     """At most 3 code mails an hour per link, counted in the row (a fresh browser session changes nothing)."""
-    p = app_tables.oncall_people.get_by_id(person_id)
+    p = C.must(app_tables.oncall_people.get_by_id(person_id))
     fresh = p["code_at"] is not None and (C.now() - C.utc(p["code_at"])).total_seconds() < 3600
     sent = (p["tries"] or 0) // 100 if fresh else 0
     if sent >= 3:
@@ -415,7 +415,7 @@ def duty_send_code(token, email):
 
 @tables.in_transaction
 def _check_code(person_id, code):
-    p = app_tables.oncall_people.get_by_id(person_id)
+    p = C.must(app_tables.oncall_people.get_by_id(person_id))
     if not p["code"] or p["code_at"] is None or (C.now() - C.utc(p["code_at"])).total_seconds() > 3600:
         return "That code is too old. Ask for a new one."
     if (p["tries"] or 0) % 100 >= 6:

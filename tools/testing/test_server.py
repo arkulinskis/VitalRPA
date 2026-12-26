@@ -144,6 +144,7 @@ def fake_http(url, keyword=None, timeout=12, forbid=None):
 
 P.http_check = fake_http
 POSTS, POST_CODE = [], {"code": 200}
+REAL_POST, C_NOW = P.post_json, M["common"].now
 P.post_json = lambda url, payload, timeout=10: (POSTS.append((url, payload)), POST_CODE["code"])[1]
 CERT = {"days": 200}
 P.cert_check = lambda host, timeout=8: {"expires": dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=CERT["days"]), "issuer": "Test CA", "error": None}
@@ -585,6 +586,9 @@ if "legal_server" in M:
     assert st["signedIn"] and st["accepted_version"] is None
     ok(call("legal_accept", st["version"], "signup"))
     assert ana["legal_source"] == "signup" and call("legal_state")["accepted_version"] == st["version"]
+
+# ---------------------------------------------------------------------------------- journeys, watched pages, quiet hours, rollback, care reports
+exec(compile((HERE / "round2.py").read_text(encoding="utf-8"), str(HERE / "round2.py"), "exec"))
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.

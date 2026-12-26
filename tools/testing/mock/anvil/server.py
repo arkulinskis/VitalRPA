@@ -90,6 +90,17 @@ class _Request(object):
 request = _Request()
 
 
+class _Client(object):
+    type, ip = "browser", None
+
+
+class _Context(object):
+    client = _Client()
+
+
+context = _Context()
+
+
 def background_task(f):
     BACKGROUND[f.__name__] = f
     return f

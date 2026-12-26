@@ -579,7 +579,7 @@ def report(token, raw):
     done = len(steps) >= len(known) and all(s["state"] == "ok" for s in steps)
     state = "failed" if bad else "stopped" if end else "ok" if done else "failed"
     note = bad["note"] if bad else end["note"] if end else "Every step worked" if done else "The script stopped after %d of %d steps" % (len(steps), len(known))
-    home = d.get("home") if isinstance(d.get("home"), dict) else {}
+    home: dict = d["home"] if isinstance(d.get("home"), dict) else {}
     r = {"state": state, "note": note, "ms": _whole(d.get("ms")), "steps": steps, "place": C.text(d.get("place"), 40) or "your server",
          "home": {"code": _whole(home.get("code")), "ms": _whole(home.get("ms")), "at": C.iso(C.now())}}
     record(j, r, "runner")

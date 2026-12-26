@@ -8,6 +8,7 @@ It reads the HTML the server sends. Nothing runs, so whatever a page builds with
 needs_js() says when that is most of the page.
 """
 import re
+from typing import Any
 import urllib.parse
 from html.parser import HTMLParser
 
@@ -48,13 +49,13 @@ class Page(HTMLParser):
         self._stack: list = []     # (tag, token, skipped)
         self._words: list = []
         self._text: list = []
-        self._form = None
-        self._link = None
-        self._button = None
-        self._field = None         # an open textarea / select
-        self._option = None
-        self._label = None
-        self._raw = None           # script / style / noscript / title text
+        self._form: Any = None
+        self._link: Any = None
+        self._button: Any = None
+        self._field: Any = None         # an open textarea / select
+        self._option: Any = None
+        self._label: Any = None
+        self._raw: Any = None           # script / style / noscript / title text
 
     # ---- small helpers
     def url(self, href):

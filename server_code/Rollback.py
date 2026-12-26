@@ -9,7 +9,8 @@ down who approved, when, and how it went.
     X-VitalRPA-Timestamp: 1767225600
     X-VitalRPA-Signature: sha256=HMAC-SHA256(secret, timestamp + "." + body)      Idempotency-Key: <id>
 
-A deploy script can say "a new version is live" (/_/api/hb?t=dp_...&v=1.4.2). A version is good when the site stayed up for 10 minutes after it.
+A deploy script can say "a new version is live" (/_/api/hb?t=dp_...&v=1.4.2). A version is good when
+the site was up for the 10 minutes after it, and still up when the next one replaced it.
 """
 import datetime as dt
 import hashlib
@@ -59,7 +60,8 @@ def versions(site):
     downs = [(C.utc(i["started"]), C.utc(i["resolved"]) or C.now()) for i in app_tables.incidents.search(site=site, kind="down")]
     for newer, d in zip(rows, rows[1:]):
         a, b = C.utc(d["at"]), C.utc(newer["at"])
-        if b - a >= dt.timedelta(minutes=GOOD_MIN) and not any(s < b and e > a for s, e in downs) and d["version"] != rows[0]["version"]:
+        fine = not any(s < a + dt.timedelta(minutes=GOOD_MIN) and e > a or s < b < e for s, e in downs)
+        if b - a >= dt.timedelta(minutes=GOOD_MIN) and fine and d["version"] != rows[0]["version"]:
             return rows[0], d
     return rows[0], None
 
@@ -81,7 +83,7 @@ def _log_dict(a):
 
 @tables.in_transaction
 def _secrets(site_id, fresh):
-    s = app_tables.sites.get_by_id(site_id)
+    s = C.must(app_tables.sites.get_by_id(site_id))
     if not s["deploy_token"]:
         s["deploy_token"] = C.token(24, "dp_")
     if not s["rollback_secret"] or fresh:
@@ -217,7 +219,7 @@ def get_approval(token):
 @tables.in_transaction
 def _decide(approval_id, yes, who):
     """The one place a waiting request ends. Read again inside the transaction: of two taps at once only one gets "go"."""
-    a = app_tables.approvals.get_by_id(approval_id)
+    a = C.must(app_tables.approvals.get_by_id(approval_id))
     st = _state(a)
     if a["state"] != "waiting":
         return "late"

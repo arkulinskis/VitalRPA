@@ -17,6 +17,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Any, NoReturn
 import http.cookiejar
 
 from . import PageRead, Probe
@@ -230,9 +231,9 @@ class _Walk:
     def __init__(self, start, allowed, allow_order, max_s):
         self.s = Session(allowed, max_s=max_s)
         self.start, self.allow_order = start, allow_order
-        self.page = None
+        self.page: Any = None
         self.at = start
-        self.filled = None     # the form somebody is filling in
+        self.filled: Any = None     # the form somebody is filling in
         self.code = None
         self.html = ""
 
@@ -260,7 +261,7 @@ class _Walk:
             self.load(self.start)
         return self.page
 
-    def missing(self, text):
+    def missing(self, text) -> NoReturn:
         js = self.page.needs_js()
         raise Stop("failed", text + (". This page is built by JavaScript, which the robot can't run: use the browser script for this journey" if js else ""), js)
 
@@ -502,7 +503,7 @@ def read_form(start, path, allowed):
         if w.page.captcha:
             raise Stop("failed", "The page protects its form with %s, so a robot can't send it. Test this form by hand." % w.page.captcha)
         host = Probe.host_of(form["action"])
-        if host not in w.s.allowed:
+        if host not in allowed:
             raise Stop("refused", "The form is sent to %s, not to your own site, so the robot won't use it." % host)
         return {"ok": True, "js": form["js"], "fields": [{"name": f["label"] or f["placeholder"] or f["name"], "kind": what_is(f), "required": f["required"]} for f in visible_fields(form)]}
     except Stop as e:

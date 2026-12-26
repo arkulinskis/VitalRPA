@@ -32,7 +32,7 @@ def host_pair(host):
 
 @tables.in_transaction
 def _token(site_id):
-    s = app_tables.sites.get_by_id(site_id)
+    s = C.must(app_tables.sites.get_by_id(site_id))
     if not s["proof_token"]:
         s["proof_token"] = C.token(24, "vrpa-")
     return s["proof_token"]
