@@ -63,9 +63,39 @@ class Report(ReportTemplate):
         self.no_sites.visible = not p["sites"]
         self.inc_panel.items = p["handled"]
         self.no_inc.visible = not p["handled"]
+        self._care(p)
         n["note"].textContent = p.get("note") or ""
         n["note"].hidden = not p.get("note")
         n["generated"].textContent = "Made %s UTC" % vr.stamp(p.get("generated"))
+
+    def _care(self, p):
+        """Whose report this is, what was caught before it hurt (only what the log proves), and what the owner did."""
+        n, b, c = self.dom_nodes, p.get("brand") or {}, p["caught"]
+        n["main"].setAttribute("style", "--rp-c:%s" % b["color"] if b.get("color") else "")
+        n["main"].classList.toggle("is-branded", bool(b.get("color")))
+        n["logo"].setAttribute("src", b.get("logo") or "_/theme/icon.svg")
+        n["logo"].hidden = bool(b.get("name")) and not b.get("logo")
+        n["maker"].textContent = b.get("name") or "Website care report"
+        n["contact"].textContent, n["contact"].hidden = p.get("contact") or "", not p.get("contact")
+        n["power"].hidden = bool(p.get("plain"))
+        facts = []
+        if c["stopped"]:
+            facts.append("%s checked twice and not passed on" % state.plural(c["stopped"], "false alarm"))
+        if c["walks"]:
+            facts.append("%s of %s walked like a visitor, all the way" % (vr.num(c["walks_ok"]), state.plural(c["walks"], "journey")))
+        if c["messages"]:
+            facts.append("%s sent through the contact form, %d confirmed as arrived" % (state.plural(c["messages"], "test message"), c["arrived"]))
+        rows = [(vr.stamp(x["at"])[:6].strip(), x["text"], x["site"]) for x in c["items"]] + [("", f, "") for f in facts]
+        n["caught_sec"].hidden = not rows
+        n["caught"].textContent = ""
+        for when, text, site in rows:
+            li = vr.el("li")
+            li.append(vr.el("time", "mono", when), vr.el("span", "", text + (" (%s)" % site if site and len(p["sites"]) > 1 else "")))
+            n["caught"].append(li)
+        n["work_sec"].hidden = not p["work"]
+        n["work"].textContent = ""
+        for line in p["work"]:
+            n["work"].append(vr.el("li", "", line))
 
     def _summary(self, p):
         h = p["head"]

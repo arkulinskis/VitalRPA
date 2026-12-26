@@ -29,6 +29,42 @@ class ReportCard(ReportCardTemplate):
         state.set_attr(self.open_link, "href", "#report/" + r["token"])
         self.title_box.text = r.get("title") or ""
         self.note_box.text = r.get("note") or ""
+        self.brand_box.text, self.contact_box.text = r.get("brand_name") or "", r.get("contact") or ""
+        n["color"].value = r.get("brand_color") or "#0a5ce6"
+        self._logo = None
+        self.logo_loader.text = "Change the logo" if r.get("has_logo") else "Choose a logo"
+        self.logo_off.visible = bool(r.get("has_logo"))
+        self.month_box.items = [(m["label"], m["key"]) for m in r["months"]]
+        self.month_box.selected_value = self.month_box.selected_value or r["months"][min(1, len(r["months"]) - 1)]["key"]
+        state.set_control_attr(self.month_box, "aria-label", "Month")
+        self._work()
+
+    def _work(self):
+        self.work_box.text = "\n".join(self.item["work"].get(self.month_box.selected_value) or [])
+
+    @handle("month_box", "change")
+    def month_box_change(self, **event_args):
+        self._work()
+
+    @handle("logo_loader", "change")
+    def logo_loader_change(self, file=None, **event_args):
+        if file is not None:
+            self._logo = file
+            self.logo_loader.text = file.name or "Logo chosen"
+
+    @handle("logo_off", "click")
+    def logo_off_click(self, **event_args):
+        self._logo = ""
+        self.logo_loader.text, self.logo_off.visible = "Choose a logo", False
+
+    @handle("mail_button", "click")
+    def mail_button_click(self, **event_args):
+        """A ready message in the owner's own mail program: they send it, not the app."""
+        r = self.item
+        month = next((m["label"] for m in r["months"] if m["key"] == self.month_box.selected_value), "last month")
+        text = "Hello,\n\nhere is the care report of your website for %s:\n%s\n\nIt opens without an account, and you can print it or save it as a PDF.\n\n%s" % (month, report_link(r["token"]), r.get("brand_name") or (state.me() or {}).get("name") or "")
+        enc = window.encodeURIComponent
+        window.location.href = "mailto:?subject=%s&body=%s" % (enc("%s, %s" % (r["title"], month)), enc(text))
 
     def _edit(self, on, focus=True):
         self.editor.visible = on
@@ -50,11 +86,29 @@ class ReportCard(ReportCardTemplate):
     def save_button_click(self, **event_args):
         r = state.call("save_report", {"id": self.item["id"], "title": self.title_box.text or "", "tag": self.item.get("tag") or "",
                                        "note": self.note_box.text or ""})
-        if r:
-            self.item = r["report"]
+        if r and self._save_rest(r["report"]):
             self._draw()
             self._edit(False)
             state.toast("Saved", "ok")
+
+    def _save_rest(self, r):
+        """Brand and "what we did", each only when it was touched."""
+        old, n = self.item, self.dom_nodes
+        self.item = dict(r, _open=True)
+        color = n["color"].value if (self.brand_box.text or self._logo or old.get("has_logo")) else ""
+        brand = {"brand_name": self.brand_box.text or "", "brand_color": color, "contact": self.contact_box.text or "", "logo": self._logo}
+        if self._logo is not None or any((old.get(k) or "") != brand[k] for k in ("brand_name", "brand_color", "contact")):
+            x = state.call("save_report_brand", r["id"], brand)
+            if not x:
+                return False
+            self.item = x["report"]
+        month, text = self.month_box.selected_value, self.work_box.text or ""
+        if text.strip() != "\n".join(old["work"].get(month) or []):
+            x = state.call("save_report_work", r["id"], month, text)
+            if not x:
+                return False
+            self.item = x["report"]
+        return True
 
     @handle("rotate_button", "click")
     def rotate_button_click(self, **event_args):

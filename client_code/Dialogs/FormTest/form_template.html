@@ -1,0 +1,19 @@
+<div class="ui dlg jy-dlg">
+  <h2 class="dlg-h">Test the contact form every week</h2>
+  <p class="muted">The robot writes one message with a test code through your form. Whoever reads that inbox confirms it with the code or the link inside. That is the only proof that messages really arrive.</p>
+  <div class="ui-stack">
+    <div class="jy-look">
+      <label class="ui-field"><span>Page with the form</span><anvil-component type="TextBox" name="path_box"></anvil-component></label>
+      <anvil-component type="Button" name="look_button" prop:text="What do you see there?" prop:role='["btn", "ic-eye"]'></anvil-component>
+    </div>
+    <anvil-component type="Label" name="seen" prop:role='["msg-note"]'></anvil-component>
+    <label class="ui-field"><span>Own answers <em>(optional, one per line)</em></span><anvil-component type="TextArea" name="extra_box" prop:height="70" prop:placeholder="Company = Robot test"></anvil-component></label>
+    <label class="ui-field"><span>Text that appears after sending <em>(optional)</em></span><anvil-component type="TextBox" name="thanks_box" prop:placeholder="Thank you"></anvil-component></label>
+    <anvil-component type="CheckBox" name="link_box" prop:text="Put a link in the message that confirms it with one press"></anvil-component>
+    <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+    <div class="ui-row end">
+      <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+    </div>
+  </div>
+</div>

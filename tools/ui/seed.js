@@ -30,7 +30,9 @@
     await until(() => button('Add 3 sites'), 'the preview', 60000);
     window.SEED = { home: '#home' };
     button('Add 3 sites').click();
-    await until(() => location.hash === '#home' && $$('a.cn-row').length >= 3, 'own sites', 60000);
+    await until(() => $$('.jy-fill').length >= 3, 'the filling-in list', 60000);
+    await go('#home', () => $$('a.cn-row').length >= 3);
+    await until(() => $$('a.cn-row').length >= 3, 'own sites', 60000);
     await go('#statuspage/new', () => button('Save'));
     const box = $$('.pg-set input[type=text]');
     type(box[0], 'Maple status'); type(box[1], 'maple-' + Date.now());
@@ -49,6 +51,14 @@
     const one = $('.dlg .sp-pick-row input[type=checkbox]'); if (one && !one.checked) one.click();
     button('Plan it').click();
     await until(() => $('.wk-row'), 'planned work', 60000);
+    // the sample shop shows walked journeys and watched pages; an own site shows the "this is mine" part
+    await go('#home', () => $$('a.cn-row').length > 3);
+    const rows = $$('a.cn-row');
+    const own = rows.find((a) => /Maple Bakery/.test(a.textContent)).getAttribute('href'), at = (re) => rows.find((a) => re.test(a.textContent)).getAttribute('href');
+    Object.assign(window.SEED, { own: own + '/journeys', set: own + '/settings', sample: at(/Northwind Coffee shop/) + '/journeys', look: at(/Pinecrest/i) + '/pages' });
+    await go('#oncall', () => $('.jy-look'));
+    type($('.jy-look input[type=text]'), 'Noor'); button('Add').click();
+    await until(() => $$('.jy-line').length, 'the colleague', 60000);
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

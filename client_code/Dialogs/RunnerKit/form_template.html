@@ -1,0 +1,14 @@
+<div class="ui dlg jy-dlg">
+  <h2 class="dlg-h">Walk it in a real browser</h2>
+  <p class="muted">Three things to copy into your own repository. The script reports every step here. <span anvil:dom-node="pics"></span></p>
+  <ol class="jy-kit">
+    <li><b>The script</b> <span>as <code anvil:dom-node="script_name"></code></span>
+      <div class="vr-copybox"><pre anvil:dom-node="script" tabindex="0" aria-label="The script"></pre><anvil-component type="Button" name="script_copy" prop:text="Copy" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component></div></li>
+    <li><b>The timetable</b> <span>as <code anvil:dom-node="flow_name"></code></span>
+      <div class="vr-copybox"><pre anvil:dom-node="flow" tabindex="0" aria-label="The GitHub Actions file"></pre><anvil-component type="Button" name="flow_copy" prop:text="Copy" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component></div></li>
+    <li><b>The secret address</b> <span>on GitHub under Settings, Secrets, Actions, with the name <code anvil:dom-node="secret"></code></span>
+      <div class="vr-copybox"><pre anvil:dom-node="report" tabindex="0" aria-label="The report address"></pre><anvil-component type="Button" name="report_copy" prop:text="Copy" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component></div></li>
+  </ol>
+  <p class="ui-hint">No GitHub? Run the script from cron on any computer with Node 20. Keep the address to yourself: whoever has it can report for this journey.</p>
+  <div class="ui-row between"><anvil-component type="Button" name="rotate_button" prop:text="New address" prop:role='["btn", "btn-sm", "btn-ghost", "ic-key"]'></anvil-component><anvil-component type="Button" name="close_button" prop:text="Done" prop:role='["btn", "btn-primary"]'></anvil-component></div>
+</div>

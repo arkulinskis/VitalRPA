@@ -7,10 +7,15 @@
   <div class="rl-edit" anvil:name="editor">
     <label class="ui-field"><span>Report name</span><anvil-component type="TextBox" name="title_box"></anvil-component></label>
     <label class="ui-field"><span>Sign-off line <em>(optional, shown at the bottom)</em></span><anvil-component type="TextBox" name="note_box" prop:placeholder="Questions? Reply to this email."></anvil-component></label>
+    <label class="ui-field"><span>Made by <em>(your own name on the page)</em></span><anvil-component type="TextBox" name="brand_box" prop:placeholder="Lindqvist Web Care"></anvil-component></label>
+    <label class="ui-field"><span>Contact <em>(optional)</em></span><anvil-component type="TextBox" name="contact_box" prop:placeholder="mara@example.com, +1 555 010 0100"></anvil-component></label>
+    <div class="ui-row rl-look"><label class="rl-color"><input type="color" anvil:dom-node="color"><span>Your colour</span></label><anvil-component type="FileLoader" name="logo_loader" prop:text="Choose a logo" prop:file_types="image/png,image/jpeg,image/webp" prop:role='["bk-file"]'></anvil-component><anvil-component type="Button" name="logo_off" prop:text="No logo" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></div>
+    <div class="ui-field rl-work"><span>What you did in</span><anvil-component type="DropDown" name="month_box"></anvil-component><anvil-component type="TextArea" name="work_box" prop:height="92" prop:placeholder="Updated the plugins, with a backup first&#10;New opening hours on the contact page"></anvil-component><p class="ui-hint">One line per thing. The robots add what they saw.</p></div>
   </div>
   <div class="ui-row rl-actions">
     <anvil-component type="Button" name="copy_button" prop:text="Copy link" prop:role='["btn", "btn-primary", "btn-sm", "ic-copy"]'></anvil-component>
-    <anvil-component type="Button" name="edit_button" prop:text="Rename" prop:role='["btn", "btn-sm", "ic-edit"]'></anvil-component>
+    <anvil-component type="Button" name="mail_button" prop:text="Write the email" prop:role='["btn", "btn-sm", "ic-mail"]'></anvil-component>
+    <anvil-component type="Button" name="edit_button" prop:text="Edit" prop:role='["btn", "btn-sm", "ic-edit"]'></anvil-component>
     <anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary", "btn-sm", "ic-check"]' prop:visible="false"></anvil-component>
     <anvil-component type="Button" name="rotate_button" prop:text="New link" prop:role='["btn", "btn-sm", "ic-refresh"]'></anvil-component>
     <anvil-component type="Button" name="delete_button" prop:text="Turn off" prop:role='["btn", "btn-danger", "btn-sm", "ic-trash"]'></anvil-component>

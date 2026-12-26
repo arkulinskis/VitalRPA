@@ -56,11 +56,15 @@
           <div class="lp-group"><h3>Is it up, and is it right?</h3><dl>
             <div><dt>Uptime and speed</dt><dd>Every hour by default, every 5 minutes for the sites that matter.</dd></div>
             <div><dt>Broken pages that answer "200 OK"</dt><dd>Database errors, white screens and PHP failures count as down. Name words that must be on the page, or must never be.</dd></div>
+            <div><dt>Journeys, really walked</dt><dd>Open, follow, fill in, press, expect: the robot books the table up to the last button and names the step that broke.</dd></div>
+            <div><dt>Contact forms that still arrive</dt><dd>A weekly test message with a code. It only counts as arrived when somebody confirms it.</dd></div>
             <div><dt>Firewalls told apart from outages</dt><dd>When a site's protection turns the robots away, you read that, and not "down".</dd></div>
             <div><dt>Cron heartbeats</dt><dd>Backups and scheduled jobs call an address. Silence opens an incident.</dd></div>
           </dl></div>
           <div class="lp-group"><h3>Will it still work next month?</h3><dl>
             <div><dt>Certificates and domains</dt><dd>A warning before they expire, one board for all of them, and a feed for your calendar.</dd></div>
+            <div><dt>Pages that suddenly look different</dt><dd>Text, structure, images and style files, compared after every update. What always changes is left out.</dd></div>
+            <div><dt>A speed budget per page</dt><dd>With the likely cause when it's broken: three new scripts, a heavier page, a tired server.</dd></div>
             <div><dt>Security headers</dt><dd>An A to F grade, with what to add.</dd></div>
           </dl></div>
           <div class="lp-group"><h3>Do visitors feel it?</h3><dl>
@@ -69,8 +73,10 @@
           </dl></div>
           <div class="lp-group"><h3>Who needs to know?</h3><dl>
             <div><dt>Playbooks</dt><dd>If this, then that: email, Slack, Teams, Discord or Zapier.</dd></div>
+            <div><dt>Quiet hours and on call</dt><dd>Small things wait until morning. A dead site still reaches whoever has the phone.</dd></div>
+            <div><dt>Rollback with one tap</dt><dd>The robot asks, a person says yes, and your own server goes back to the last good version.</dd></div>
             <div><dt>Planned work</dt><dd>Say when the server is being updated. The robots keep looking and your phone stays quiet.</dd></div>
-            <div><dt>Client reports</dt><dd>A private monthly link per client. <a href="#report/sample">See a sample</a>.</dd></div>
+            <div><dt>Client reports</dt><dd>A private monthly link per client, with your own name and colour. <a href="#report/sample">See a sample</a>.</dd></div>
             <div><dt>Free check-up</dt><dd>Check any address and share the report card. <a href="#checkup">Try it</a>.</dd></div>
           </dl></div>
         </div>
@@ -117,6 +123,8 @@
           <div class="lp-head c"><h2>Questions</h2></div>
           <div class="lp-faq">
             <details><summary>Do I have to install anything?</summary><p>No. Uptime, response time, keyword, certificate, domain and security-header checks all run from our servers without touching your site. The beacon is optional and only needed for visitors, page speed and JavaScript errors.</p></details>
+            <details><summary>Do the robots check from several countries?</summary><p>No. There is one robot, in one place, and we'd rather say so. Before anybody is alarmed it looks a second time, asks two addresses that always answer, and looks at the other sites on the same server. If you run the ready browser script on your own GitHub or server, that counts as a second place.</p></details>
+            <details><summary>Can a journey order something by accident?</summary><p>It stops in front of any button that orders, books or pays, and that counts as working. You can allow a journey to go further, for a test shop or a test product. A form with card fields is never sent. Journeys only run on websites you have shown to be yours, and the robot always says it's a robot. Pages built by JavaScript need the browser script, because our robot has no browser.</p></details>
             <details><summary>Will the snippet slow my site down?</summary><p>No. It&#x27;s about 800 bytes of inline code, so there&#x27;s no extra file to download. It does nothing until your page has finished loading, then sends one background ping with navigator.sendBeacon, which the browser handles after everything else.</p></details>
             <details><summary>What does the beacon collect?</summary><p>The page path, the site the visitor came from, the screen width, how long the page took to load, and up to 3 JavaScript error messages per page. No cookies, nothing stored in the browser, and it respects Do Not Track. Unique visitors are counted with a fingerprint whose secret changes every day; IP addresses are never stored.</p></details>
             <details><summary>How often do the robots check?</summary><p>Every site has its own rhythm: every 5, 15 or 30 minutes, hourly (24 check-ins a day, the default) or less often. While a site is down, the robots look every 5 minutes so you know the moment it&#x27;s back.</p></details>

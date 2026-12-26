@@ -13,6 +13,7 @@
     <p class="in-detail" anvil:dom-node="detail"></p>
     <p class="in-res" anvil:dom-node="res" hidden><i class="ic ic-check"></i><span anvil:dom-node="res_t"></span></p>
     <anvil-component type="RepeatingPanel" name="notes_panel" prop:item_template="VitalRPA.Items.NoteLine" prop:role='["in-tl"]'></anvil-component>
+    <div class="jy-ask" anvil:name="roll_part"><p anvil:dom-node="roll"></p><div class="ui-row"><anvil-component type="Button" name="roll_yes" prop:text="Roll back" prop:role='["btn", "btn-primary", "btn-sm", "ic-refresh"]'></anvil-component><anvil-component type="Button" name="roll_no" prop:text="No" prop:role='["btn", "btn-sm"]'></anvil-component></div></div>
     <div class="in-actions" anvil:name="actions">
       <anvil-component type="Button" name="ack_button" prop:text="I'm on it" prop:role='["btn", "btn-sm", "ic-user"]'></anvil-component>
       <anvil-component type="Button" name="resolve_button" prop:text="Mark resolved" prop:role='["btn", "btn-sm", "ic-check"]'></anvil-component>

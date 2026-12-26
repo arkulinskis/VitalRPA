@@ -1,0 +1,25 @@
+<anvil-form layout="VitalRPA.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap ui-narrow jy">
+      <div class="ui-empty" anvil:name="missing"><i class="ic ic-link"></i><h2>Nothing to approve here</h2><anvil-component type="Label" name="missing_text"></anvil-component></div>
+      <div class="jy-one ui-stack" anvil:name="main">
+        <anvil-component type="Label" name="title" prop:role='["page-title"]'></anvil-component>
+        <p class="jy-lead" anvil:dom-node="what"></p>
+        <p class="muted" anvil:dom-node="detail"></p>
+        <dl class="jy-facts">
+          <div><dt>Live now</dt><dd anvil:dom-node="from"></dd></div>
+          <div><dt>Back to</dt><dd anvil:dom-node="to"></dd></div>
+          <div anvil:dom-node="until_box"><dt>This link works until</dt><dd anvil:dom-node="until"></dd></div>
+          <div anvil:dom-node="by_box"><dt>Answered by</dt><dd anvil:dom-node="by"></dd></div>
+        </dl>
+        <div class="ui-row" anvil:name="buttons">
+          <anvil-component type="Button" name="yes_button" prop:text="Roll back now" prop:role='["btn", "btn-primary", "btn-lg", "ic-refresh"]'></anvil-component>
+          <anvil-component type="Button" name="no_button" prop:text="No, leave it" prop:role='["btn", "btn-lg"]'></anvil-component>
+        </div>
+        <ol class="jy-turns" anvil:dom-node="steps" aria-live="polite"></ol>
+        <p anvil:dom-node="result" role="status"></p>
+        <p class="ui-hint">The robot calls the rollback address the owner of this website set up, once, and then looks at the site. It holds no password of the server. The tap is written into the incident.</p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -1,0 +1,11 @@
+<anvil-form layout="VitalRPA.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap ui-narrow jy">
+      <div class="jy-one ui-stack">
+        <anvil-component type="Label" name="title" prop:text="Did this test message reach you?" prop:role='["page-title"]'></anvil-component>
+        <p class="jy-lead" anvil:dom-node="text" role="status">You opened a link from an automatic test of a website's contact form. Press the button, and the people who look after that website know that messages arrive.</p>
+        <anvil-component type="Button" name="yes_button" prop:text="Yes, it arrived" prop:role='["btn", "btn-primary", "btn-lg", "ic-check"]'></anvil-component>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

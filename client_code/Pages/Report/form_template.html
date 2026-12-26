@@ -7,9 +7,9 @@
         <anvil-component type="Label" name="missing_text"></anvil-component>
         <a class="ui-btn" href="#report/sample">See a sample report</a>
       </div>
-      <article class="rp" anvil:name="main">
+      <article class="rp" anvil:name="main" anvil:dom-node="main">
         <header class="rp-top">
-          <div class="rp-brand"><img src="_/theme/icon.svg" alt="" width="26" height="26"><span>Website care report</span></div>
+          <div class="rp-brand"><img src="_/theme/icon.svg" alt="" height="26" anvil:dom-node="logo"><span anvil:dom-node="maker"></span></div>
           <div class="rp-tools rp-noprint">
             <anvil-component type="DropDown" name="month_box" prop:role='["rp-month"]'></anvil-component>
             <anvil-component type="Button" name="print_button" prop:text="Print / PDF" prop:role='["btn", "ic-print"]'></anvil-component>
@@ -28,6 +28,9 @@
         </div>
         <p class="rp-summary" anvil:dom-node="summary"></p>
 
+        <section class="rp-sec rp-list" anvil:dom-node="work_sec" hidden><h2>What we did</h2><ul anvil:dom-node="work"></ul></section>
+        <section class="rp-sec rp-list" anvil:dom-node="caught_sec" hidden><h2>Caught before it hurt</h2><ul anvil:dom-node="caught"></ul></section>
+
         <section class="rp-sec">
           <h2>Sites</h2>
           <anvil-component type="RepeatingPanel" name="sites_panel" prop:item_template="VitalRPA.Items.ReportSite" prop:role='["rp-sites"]'></anvil-component>
@@ -41,7 +44,8 @@
         </section>
 
         <p class="rp-note" anvil:dom-node="note"></p>
-        <footer class="rp-foot"><span>Watched around the clock by <a href="#landing">VitalRPA</a> robots</span><span class="mono" anvil:dom-node="generated"></span></footer>
+        <p class="rp-contact" anvil:dom-node="contact"></p>
+        <footer class="rp-foot"><span anvil:dom-node="power">Watched around the clock by <a href="#landing">VitalRPA</a> robots</span><span class="mono" anvil:dom-node="generated"></span></footer>
       </article>
     </div>
   </anvil-block>

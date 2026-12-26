@@ -1,0 +1,28 @@
+<div class="ui dlg jy-dlg">
+  <anvil-component type="Label" name="heading" prop:text="Watch a page" prop:role='["dlg-title"]'></anvil-component>
+  <div class="ui-stack">
+    <div class="as-grid">
+      <label class="ui-field"><span>Page</span><anvil-component type="TextBox" name="url_box" prop:placeholder="/pricing"></anvil-component></label>
+      <label class="ui-field"><span>Call it <em>(optional)</em></span><anvil-component type="TextBox" name="name_box" prop:placeholder="Pricing"></anvil-component></label>
+    </div>
+    <div class="as-grid">
+      <div class="ui-field"><span>How often</span><anvil-component type="DropDown" name="every_box"></anvil-component></div>
+      <div class="ui-field"><span>Tell me about</span><anvil-component type="DropDown" name="sense_box"></anvil-component></div>
+    </div>
+    <label class="ui-field"><span>Parts to skip <em>(optional: classes or ids, like .news-ticker)</em></span><anvil-component type="TextBox" name="ignore_box"></anvil-component></label>
+    <p class="ui-hint">Numbers, and parts that change on every visit, are skipped by themselves.</p>
+    <div class="ui-field" anvil:name="budgets"><span>Speed budget <em>(empty = no limit)</em></span>
+      <div class="jy-budget">
+        <label><anvil-component type="TextBox" name="ms_box" prop:type="number"></anvil-component><small>ms to the first byte</small></label>
+        <label><anvil-component type="TextBox" name="kb_box" prop:type="number"></anvil-component><small>KB of HTML</small></label>
+        <label><anvil-component type="TextBox" name="req_box" prop:type="number"></anvil-component><small>files asked for</small></label>
+      </div>
+    </div>
+    <p class="ui-hint" anvil:name="later">The first look sets a speed budget with some room to spare. You can change it afterwards.</p>
+    <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+    <div class="ui-row end">
+      <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+    </div>
+  </div>
+</div>

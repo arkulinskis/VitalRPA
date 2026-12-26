@@ -1,0 +1,21 @@
+<article class="jy-card">
+  <header>
+    <h3><span anvil:dom-node="name"></span> <span anvil:dom-node="look"></span> <span anvil:dom-node="fast"></span> <span class="ui-badge brand" anvil:dom-node="sample" hidden>Sample</span></h3>
+    <p class="small"><a href="#" target="_blank" rel="noopener noreferrer" anvil:dom-node="url"></a></p>
+  </header>
+  <p class="jy-err" anvil:dom-node="error" hidden></p>
+  <ul class="jy-what-changed" anvil:dom-node="what" hidden></ul>
+  <div class="jy-speed">
+    <dl anvil:dom-node="nums"></dl>
+    <div class="jy-spark"><anvil-component type="VitalRPA.Components.Chart" name="chart"></anvil-component><small anvil:dom-node="chart_note"></small></div>
+  </div>
+  <p class="jy-why" anvil:dom-node="why_box" hidden><b>Likely cause:</b> <span anvil:dom-node="why"></span></p>
+  <p class="ui-hint" anvil:dom-node="js" hidden>This page is built by JavaScript. Our robot sees only its frame, so small changes inside it go unnoticed. Pictures from a browser script see everything.</p>
+  <div class="ui-row jy-pics" anvil:name="pics_part"><i class="ic ic-camera"></i><span anvil:dom-node="pics"></span><anvil-component type="Button" name="pics_button" prop:text="Compare" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></div>
+  <div class="ui-row jy-btns" anvil:name="buttons">
+    <anvil-component type="Button" name="accept_button" prop:text="This is how it should look" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component>
+    <anvil-component type="Button" name="look_button" prop:text="Look now" prop:role='["btn", "btn-sm", "ic-eye"]'></anvil-component>
+    <anvil-component type="Button" name="edit_button" prop:text="Edit" prop:role='["btn", "btn-sm", "ic-edit"]'></anvil-component>
+    <anvil-component type="Button" name="delete_button" prop:text="Stop" prop:role='["btn", "btn-sm", "btn-ghost", "btn-icon", "ic-trash"]'></anvil-component>
+  </div>
+</article>

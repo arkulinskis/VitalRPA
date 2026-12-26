@@ -2,13 +2,20 @@
   <anvil-block slot="content">
     <div class="ui-wrap">
       <a class="st-back" href="#home"><i class="ic ic-back"></i>Console</a>
-      <div class="nd-split bk-split">
+      <section class="jy-filled" anvil:name="done_part">
+        <h1>Your new sites</h1>
+        <anvil-component type="Label" name="done_line" prop:role='["bk-count"]'></anvil-component>
+        <anvil-component type="RepeatingPanel" name="done_panel" prop:item_template="VitalRPA.Items.FilledRow" prop:role='["jy-rows"]'></anvil-component>
+        <div class="ui-row"><a class="ui-btn primary" href="#home"><i class="ic ic-pulse"></i>Open the console</a><a class="ui-btn" href="#reports"><i class="ic ic-book"></i>Make a client report</a></div>
+      </section>
+      <div class="nd-split bk-split" anvil:name="top_part">
         <div>
           <anvil-component type="Label" name="title" prop:text="Add many sites" prop:role='["page-title"]'></anvil-component>
           <p class="bk-lead">Moving from another monitor, or a new client with a dozen sites? Paste the list. You see every line before anything is added.</p>
           <ul class="bk-how">
             <li><code>example.com</code> one address per line is enough</li>
             <li><code>example.com, Client shop, #acme</code> name and tag if you have them</li>
+            <li><code>Harbor Dental (harbordental.com)</code> or <code>info@harbordental.com</code> as it stands in your client list</li>
             <li>A CSV export from UptimeRobot, Better Stack or a spreadsheet: any file with a URL column</li>
           </ul>
           <anvil-component type="Label" name="plan_line" prop:role='["cn-sub"]'></anvil-component>

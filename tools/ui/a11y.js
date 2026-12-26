@@ -9,8 +9,8 @@
    Resolves to {ok, log}. Keep log lines ASCII (the Windows console). */
 (async function () {
   /*AXE*/
-  const PUBLIC = ['#landing', '#auth', '#auth/signup', '#status/northwind'];  // add the app's public pages
-  const MEMBER = ['#home', '#incidents', '#incidents/all', '#bots', '#statuspage', '#profile'];                  // add every member page
+  const PUBLIC = ['#landing', '#auth', '#auth/signup', '#status/northwind', '#checkup', '#report/sample'];  // add the app's public pages
+  const MEMBER = ['#home', '#incidents', '#incidents/all', '#bots', '#statuspage', '#oncall', '#reports', '#profile'];                  // add every member page
   const log = [], bad = [];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function until(fn, what, ms) {
@@ -102,7 +102,7 @@
     $$('.anvil-role-btn-block button').find((b) => /Create account/.test(b.textContent)).click();
     await until(() => location.hash === '#home' && window.UI_READY, 'signed in', 30000);
     const siteBase = await (async () => { if (location.hash !== '#home') { window.UI_READY = false; location.hash = '#home'; } const end = Date.now() + 40000; while (Date.now() < end) { const a = document.querySelector('a.cn-row[href^="#site/"]'); if (window.UI_READY && a) return a.getAttribute('href'); await new Promise((r) => setTimeout(r, 200)); } return null; })();
-    if (siteBase) for (const t of ['', '/traffic', '/checks', '/errors', '/install']) MEMBER.push(siteBase + t);
+    if (siteBase) for (const t of ['', '/traffic', '/checks', '/errors', '/journeys', '/pages', '/settings', '/install']) MEMBER.push(siteBase + t);
     for (const h of MEMBER) await scan(h);
     log.push(bad.length ? 'PROBLEMS: ' + bad.join(' | ') : 'PASSED');
     return { ok: !bad.length, log: log };

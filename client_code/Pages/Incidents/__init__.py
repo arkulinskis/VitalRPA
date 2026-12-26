@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import IncidentsTemplate
-from ... import router, state
+from ... import router, state, vr
 from ...Dialogs.AddSite import add_site
 
 FILTERS = ["open", "resolved", "all"]
@@ -37,6 +37,21 @@ class Incidents(IncidentsTemplate):
         self.empty_title.text = "All quiet" if self.filter == "open" else "Nothing here"
         self.empty_text.text = "No open incidents. The robots are watching." if self.filter == "open" else "No incidents yet."
         state.set_open(d["open"] if mine else 0)
+        self._guard(d["guard"], mine)
+
+    def _guard(self, g, mine):
+        """The false alarm guard: how many alarms were NOT sent, and why."""
+        n = self.dom_nodes
+        n["guard"].hidden = not g["latest"]
+        if not g["latest"]:
+            return
+        n["guard_sum"].textContent = "%s stopped in the last 30 days%s" % (state.plural(g["false_alarms"], "false alarm"), "" if mine else " (sample)")
+        n["guard_why"].textContent = ", ".join("%s (%d)" % (r["label"], r["n"]) for r in g["reasons"]) + "."
+        n["guard_list"].textContent = ""
+        for x in g["latest"]:
+            li = vr.el("li")
+            li.append(vr.el("time", "", vr.stamp(x["at"])), vr.el("b", "", x["site"]), vr.el("span", "", "%s%s" % (x["detail"] or x["label"], " (%d times)" % x["times"] if x["times"] > 1 else "")))
+            n["guard_list"].append(li)
 
     def _set(self, value):
         self.filter = value

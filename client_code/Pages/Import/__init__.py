@@ -1,8 +1,9 @@
 import anvil.server
 from anvil import *
+from anvil.js import window
 
 from ._anvil_designer import ImportTemplate
-from ... import lifetime, router, state, vr
+from ... import lifetime, state, vr
 
 
 class Import(ImportTemplate):
@@ -14,7 +15,9 @@ class Import(ImportTemplate):
         state.live(self.count_line)
         state.set_control_attr(self.interval_box, "aria-label", "Check every")
         self.text = ""
-        self.result.visible = False
+        self.result.visible = self.done_part.visible = False
+        self.ids, self._timer, self._left = [], None, 0
+        state.live(self.done_line)
         self.rows_panel.add_event_handler("x-tick", self._count)
         d: dict = state.call("bulk_limits") or {"have": 0, "max": 0, "left": 0, "more": 0, "intervals": [60]}
         self.interval_box.items = [(vr.every(m), m) for m in d["intervals"]]
@@ -82,7 +85,36 @@ class Import(ImportTemplate):
             self.add_button.enabled = True
         if r:
             state.toast("%s added. The robots are on their way." % state.plural(r["added"], "site"), "ok")
-            router.go("home")
+            self.ids, self._left = r["ids"], 60
+            self.top_part.visible = self.result.visible = False
+            self.done_part.visible = True
+            window.scrollTo(0, 0)
+            self._watch()
+            self._timer = vr.repeat(self._watch, 3000)
+
+    def _watch(self):
+        """Names, certificates and domains fill in while the robots visit the new sites."""
+        self._left -= 1
+        r = state.call_quiet("bulk_progress", self.ids)
+        if r and r.get("ok"):
+            n = sum(1 for s in r["sites"] if s["done"])
+            self.done_line.text = "All %d are in. " % n if r["done"] else "%d of %d looked at so far." % (n, len(r["sites"]))
+            if r["sites"] != self.done_panel.items:
+                self.done_panel.items = r["sites"]
+            if r["done"]:
+                self._left = 0
+        if self._left <= 0:
+            if not (r and r.get("done")):
+                self.done_line.text = "The rest fills in by itself. You don't have to wait."
+            self.leave()
+
+    @handle("", "hide")
+    def form_hide(self, **event_args):
+        self.leave()
+
+    def leave(self):
+        vr.stop(self._timer)
+        self._timer = None
 
     def _say(self, text):
         self.message.text, self.message.visible = text, True

@@ -36,7 +36,9 @@
           <anvil-component type="TextBox" name="alert_box" prop:type="email"></anvil-component>
         </label>
         <anvil-component type="CheckBox" name="digest_box" prop:text="Morning digest: a one-screen summary of the last 24 hours, every day at 06:00 UTC"></anvil-component>
+        <anvil-component type="CheckBox" name="care_box" prop:text="On the 1st of the month: tell me that last month's client reports are ready to send"></anvil-component>
         <div class="ui-row end">
+          <a class="ui-btn ghost" href="#oncall"><i class="ic ic-moon"></i>Quiet hours</a>
           <a class="ui-btn ghost" href="#bots"><i class="ic ic-robot"></i>Playbooks</a>
           <anvil-component type="Button" name="alerts_button" prop:text="Save alerts" prop:role='["btn", "btn-primary"]'></anvil-component>
         </div>

@@ -1,0 +1,18 @@
+<details class="jy-roll">
+  <summary><b>Deploys and rollback</b><span>Go back to the last good version with one tap from the person on call</span></summary>
+  <div class="ui-stack">
+    <div><h3>1. Say when a new version goes live</h3>
+      <p class="small muted">Add this line to the end of your deploy script, with your own version number. The robots look at the site right away and know which version was the last good one. <span anvil:dom-node="deploys"></span></p>
+      <div class="vr-copybox"><pre anvil:dom-node="deploy" tabindex="0" aria-label="The deploy call"></pre><anvil-component type="Button" name="deploy_copy" prop:text="Copy" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component></div></div>
+    <div><h3>2. Give the robot an address that can go back</h3>
+      <p class="small muted">It lives on your side and knows how. VitalRPA never gets a password to your server: it calls this address once, signed, after somebody said yes.</p>
+      <div class="jy-look">
+        <label class="ui-field"><span>Your rollback address</span><anvil-component type="TextBox" name="url_box" prop:placeholder="https://example.com/rollback.php"></anvil-component></label>
+        <anvil-component type="Button" name="save_button" prop:text="Save address" prop:role='["btn", "btn-primary"]'></anvil-component><anvil-component type="Button" name="test_button" prop:text="Send a test" prop:role='["btn", "ic-send"]'></anvil-component>
+      </div>
+      <p class="jy-secret">Secret: <code anvil:dom-node="secret"></code><anvil-component type="Button" name="secret_copy" prop:text="Copy secret" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component><anvil-component type="Button" name="new_button" prop:text="New secret" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></p>
+      <details class="jy-ex"><summary>An example for PHP</summary><div class="vr-copybox"><pre anvil:dom-node="receiver" tabindex="0" aria-label="Example receiver"></pre><anvil-component type="Button" name="receiver_copy" prop:text="Copy" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component></div></details></div>
+    <div><h3>3. Add it to a playbook</h3><p class="small muted">Under <a href="#bots">Robots</a>, tick “Ask for a rollback” on the playbook for a site that goes down.</p></div>
+    <div anvil:dom-node="log_box" hidden><h3>What happened so far</h3><ul class="jy-turns" anvil:dom-node="log"></ul></div>
+  </div>
+</details>

@@ -11,7 +11,7 @@
       <div class="pb-acts">
         <div class="pb-act">
           <anvil-component type="CheckBox" name="email_on" prop:text="Send an email"></anvil-component>
-          <anvil-component type="TextBox" name="email_box" prop:type="email" prop:placeholder="Blank = my alert address"></anvil-component>
+          <anvil-component type="TextBox" name="email_box" prop:type="email" prop:placeholder="Blank = whoever is on call"></anvil-component>
         </div>
         <div class="pb-act">
           <anvil-component type="CheckBox" name="hook_on" prop:text="Call a webhook (Slack, Teams, Discord, Zapier…)"></anvil-component>
@@ -19,6 +19,9 @@
         </div>
         <div class="pb-act">
           <anvil-component type="CheckBox" name="recheck_on" prop:text="Recheck on a fresh connection and note the result on the incident"></anvil-component>
+        </div>
+        <div class="pb-act" anvil:name="roll_part">
+          <anvil-component type="CheckBox" name="roll_on" prop:text="Ask for a rollback: the person on call gets a link and decides (set the address in the site's Settings)"></anvil-component>
         </div>
         <div class="pb-act">
           <anvil-component type="CheckBox" name="repeat_on" prop:text="Remind me until someone presses “I'm on it” (3 times at most)"></anvil-component>

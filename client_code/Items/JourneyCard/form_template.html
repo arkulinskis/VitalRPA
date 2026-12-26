@@ -1,0 +1,25 @@
+<article class="jy-card">
+  <header>
+    <h3><span anvil:dom-node="name"></span> <span anvil:dom-node="badge"></span> <span class="ui-badge brand" anvil:dom-node="sample" hidden>Sample</span></h3>
+    <p class="small muted" anvil:dom-node="meta"></p>
+  </header>
+  <p class="jy-note" anvil:dom-node="note"></p>
+  <ol class="jy-steps" anvil:dom-node="steps"></ol>
+  <div class="jy-ask" anvil:name="ask_part">
+    <p><b>Did it arrive?</b> Open the inbox behind this form and type the test code from the email. Until then nobody knows, and VitalRPA won't pretend.</p>
+    <div class="ui-row">
+      <anvil-component type="TextBox" name="code_box" prop:placeholder="Test code" prop:role='["jy-code"]'></anvil-component>
+      <anvil-component type="Button" name="code_button" prop:text="Confirm" prop:role='["btn", "btn-primary", "btn-sm"]'></anvil-component>
+      <anvil-component type="Button" name="lost_button" prop:text="It didn't arrive" prop:role='["btn", "btn-sm"]'></anvil-component>
+    </div>
+  </div>
+  <p class="ui-note" anvil:name="js_note">This page is built by JavaScript, which our robot can't run. Choose Edit, then “In a real browser on your side”, and you get a script that can.</p>
+  <div class="jy-runs" anvil:dom-node="runs"></div>
+  <div class="ui-row jy-btns" anvil:name="buttons">
+    <anvil-component type="Button" name="run_button" prop:text="Try it now" prop:role='["btn", "btn-sm", "ic-play"]'></anvil-component>
+    <anvil-component type="Button" name="script_button" prop:text="The script" prop:role='["btn", "btn-sm", "btn-primary", "ic-code"]'></anvil-component>
+    <anvil-component type="Button" name="edit_button" prop:text="Edit" prop:role='["btn", "btn-sm", "ic-edit"]'></anvil-component>
+    <anvil-component type="Button" name="toggle_button" prop:text="Switch off" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="delete_button" prop:text="Delete" prop:role='["btn", "btn-sm", "btn-ghost", "btn-icon", "ic-trash"]'></anvil-component>
+  </div>
+</article>

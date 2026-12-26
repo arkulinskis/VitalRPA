@@ -5,12 +5,12 @@ from anvil.js import window
 from ._anvil_designer import SiteTemplate
 from ... import router, state, vr
 
-TABS = ["overview", "traffic", "checks", "errors", "install", "settings"]
+TABS = ["overview", "traffic", "journeys", "pages", "checks", "errors", "install", "settings"]
 
 
 class Site(SiteTemplate):
     """#site/<id>/<tab>: one site in detail. The head (light, name, address, tags, Run check / Inspect / Pause) and the
-    tab links stay; the tab itself is a Form from SiteTabs/ (Overview, Traffic, Checks, Errors, Install, Settings) that
+    tab links stay; the tab itself is a Form from SiteTabs/ (Overview, Traffic, Journeys, Pages, Checks, Errors, Install, Settings) that
     gets the site dict and this page (set_site / reload / show_tab). Sample sites are read-only (no Settings tab)."""
 
     def __init__(self, args=(), **properties):
@@ -19,7 +19,7 @@ class Site(SiteTemplate):
         self.site_id = args[0] if args else ""
         self.tab = args[1] if len(args) > 1 and args[1] in TABS else "overview"
         self.s: dict = {}
-        self._tabs = {"overview": self.tab_overview, "traffic": self.tab_traffic, "checks": self.tab_checks,
+        self._tabs = {"overview": self.tab_overview, "traffic": self.tab_traffic, "journeys": self.tab_journeys, "pages": self.tab_pages, "checks": self.tab_checks,
                       "errors": self.tab_errors, "install": self.tab_install, "settings": self.tab_settings}
         r: dict = anvil.server.call("get_site", self.site_id) if self.site_id else {"ok": False}
         self.missing.visible = not r.get("ok")
@@ -92,6 +92,10 @@ class Site(SiteTemplate):
             from ...SiteTabs.Overview import Overview as T
         elif self.tab == "traffic":
             from ...SiteTabs.Traffic import Traffic as T
+        elif self.tab == "journeys":
+            from ...SiteTabs.Journeys import Journeys as T
+        elif self.tab == "pages":
+            from ...SiteTabs.Pages import Pages as T
         elif self.tab == "checks":
             from ...SiteTabs.Checks import Checks as T
         elif self.tab == "errors":

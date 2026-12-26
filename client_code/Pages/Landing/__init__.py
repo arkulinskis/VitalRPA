@@ -56,7 +56,7 @@ class Landing(LandingTemplate):
         if lifetime.gate_on():
             self.dom_nodes["price_text"].textContent = (
                 "10 sites, every check, every alert and one status page are free. The Agency pack is one payment of $%s: 50 sites, "
-                "25 status pages and your own name on them." % lifetime.status().get("price", 49))
+                "25 status pages, 25 journeys, 50 watched pages and your own name on every report." % lifetime.status().get("price", 49))
         self._timers = []
         self._fleet = {}
         self._reset()

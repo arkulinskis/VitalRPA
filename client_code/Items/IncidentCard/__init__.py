@@ -1,9 +1,10 @@
 from anvil import *
+from anvil.js import window
 
 from ._anvil_designer import IncidentCardTemplate
 from ... import router, state, vr
 
-KIND_ICON = {"down": "server", "slow": "gauge", "blocked": "shield", "ssl": "lock", "domain": "globe", "silence": "eye", "jserrors": "bug", "heartbeat": "heart"}
+KIND_ICON = {"down": "server", "slow": "gauge", "blocked": "shield", "ssl": "lock", "domain": "globe", "silence": "eye", "jserrors": "bug", "heartbeat": "heart", "journey": "route", "form": "mail", "look": "eye", "speed": "gauge"}
 SEV = {"critical": ("bad", "alert", "Critical"), "warning": ("warn", "info", "Warning")}
 
 
@@ -40,6 +41,27 @@ class IncidentCard(IncidentCardTemplate):
         self.ack_button.visible = not i.get("acked")
         self.tell_button.visible = bool(i.get("site_id")) and i.get("kind") in ("down", "slow", "ssl")
         state.set_control_attr(self.note_box, "aria-label", "Note for the timeline")
+        a: dict = i.get("rollback") or {}
+        waiting = a.get("state") == "waiting" and active
+        self.roll_part.visible = bool(a) and (waiting or a["state"] == "running" or not i.get("resolved"))
+        self.roll_yes.visible = self.roll_no.visible = waiting
+        n["roll"].textContent = ("Roll back%s? Asked until %s." % (" to version " + a["to_version"] if a["to_version"] else "", window.VR.localTime(a["expires"])) if waiting
+                                 else "Rollback: %s%s." % (a["state_label"], ", " + a["by"] if a.get("by") else "")) if a else ""
+
+    def _roll(self, yes):
+        r = state.call("answer_here", self.item["rollback"]["id"], yes)
+        if r:
+            state.toast(r["approval"]["state_label"], "ok")
+            self.parent.raise_event("x-changed")
+
+    @handle("roll_yes", "click")
+    def roll_yes_click(self, **event_args):
+        if confirm("The robot calls your rollback address once, then looks at the site.", title="Roll back now?", buttons=[("Cancel", False), ("Roll back", True)], role="app-dialog"):
+            self._roll(True)
+
+    @handle("roll_no", "click")
+    def roll_no_click(self, **event_args):
+        self._roll(False)
 
     @handle("ack_button", "click")
     def ack_button_click(self, **event_args):

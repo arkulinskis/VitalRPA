@@ -1,0 +1,28 @@
+<div class="st-tab jy">
+  <div class="jy-head">
+    <p class="muted">A website can answer and still lose every customer: the cart is empty, the booking button does nothing. A journey does what your visitors do, step by step, and tells you which step broke. <span anvil:dom-node="how"></span></p>
+    <div class="ui-row">
+      <anvil-component type="Button" name="new_button" prop:text="New journey" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+      <anvil-component type="Button" name="form_button" prop:text="Test the contact form" prop:role='["btn", "ic-mail"]'></anvil-component>
+    </div>
+  </div>
+  <section class="jy-proof" anvil:name="proof_part">
+    <h2>First, show that this site is yours</h2>
+    <p>Journeys fill in and send forms, so they only run on websites whose owner said yes. Pick one way:</p>
+    <ol class="jy-ways">
+      <li><b>A small file</b><span>Put a text file at <code anvil:dom-node="file"></code> with this inside:</span>
+        <span class="jy-copy"><code anvil:dom-node="code"></code><button type="button" class="ui-btn sm" anvil:on-dom:click="self.copy_code"><i class="ic ic-copy"></i>Copy</button></span></li>
+      <li><b>A tag on the home page</b><span>Paste it between &lt;head&gt; and &lt;/head&gt;:</span>
+        <span class="jy-copy"><code anvil:dom-node="tag"></code><button type="button" class="ui-btn sm" anvil:on-dom:click="self.copy_tag"><i class="ic ic-copy"></i>Copy</button></span></li>
+      <li><b>The visitor beacon</b><span>Is its snippet on the home page already? Then there is nothing to do.</span></li>
+    </ol>
+    <anvil-component type="Button" name="look_button" prop:text="Look now" prop:role='["btn", "btn-primary", "ic-search"]'></anvil-component>
+    <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  </section>
+  <anvil-component type="RepeatingPanel" name="list_panel" prop:item_template="VitalRPA.Items.JourneyCard" prop:role='["jy-list"]'></anvil-component>
+  <div class="ui-empty" anvil:name="empty">
+    <i class="ic ic-route"></i>
+    <h2>No journeys yet</h2>
+    <p>Start with the one that earns the money: a table booked, a product in the cart, an appointment made.</p>
+  </div>
+</div>

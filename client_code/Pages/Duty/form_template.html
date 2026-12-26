@@ -1,0 +1,22 @@
+<anvil-form layout="VitalRPA.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap ui-narrow jy">
+      <div class="ui-empty" anvil:name="missing"><i class="ic ic-link"></i><h2>This link is no longer valid</h2><anvil-component type="Label" name="missing_text"></anvil-component></div>
+      <div class="jy-one ui-stack" anvil:name="main">
+        <anvil-component type="Label" name="title" prop:role='["page-title"]'></anvil-component>
+        <p class="jy-lead" anvil:dom-node="lead"></p>
+        <div anvil:name="shifts_part"><h2>Your turns</h2><ul class="jy-turns" anvil:dom-node="shifts"></ul></div>
+        <div class="jy-look" anvil:name="mail_part">
+          <label class="ui-field"><span>Your email address</span><anvil-component type="TextBox" name="email_box" prop:type="email"></anvil-component></label>
+          <anvil-component type="Button" name="mail_button" prop:text="Send me a code" prop:role='["btn", "btn-primary", "ic-mail"]'></anvil-component>
+        </div>
+        <div class="jy-look" anvil:name="code_part">
+          <label class="ui-field"><span>The code from the email</span><anvil-component type="TextBox" name="code_box"></anvil-component></label>
+          <anvil-component type="Button" name="code_button" prop:text="Yes, put me on call" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+        </div>
+        <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+        <div anvil:name="stop_part"><anvil-component type="Button" name="stop_button" prop:text="Stop these messages" prop:role='["btn", "ic-x"]'></anvil-component></div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

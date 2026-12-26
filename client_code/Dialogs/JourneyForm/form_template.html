@@ -1,0 +1,22 @@
+<div class="ui dlg jy-dlg" anvil:dom-node="main">
+  <anvil-component type="Label" name="heading" prop:text="New journey" prop:role='["dlg-title"]'></anvil-component>
+  <div class="ui-stack">
+    <label class="ui-field"><span>What a visitor wants to do</span><anvil-component type="TextBox" name="name_box" prop:placeholder="Book a table"></anvil-component></label>
+    <div class="ui-field"><span>Steps</span>
+      <anvil-component type="RepeatingPanel" name="steps_panel" prop:item_template="VitalRPA.Items.StepRow" prop:role='["jy-edit"]'></anvil-component>
+      <anvil-component type="Button" name="add_button" prop:text="Add a step" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+    </div>
+    <div class="as-grid">
+      <div class="ui-field"><span>Where it runs</span><anvil-component type="DropDown" name="where_box"></anvil-component></div>
+      <div class="ui-field"><span>How often</span><anvil-component type="DropDown" name="every_box"></anvil-component></div>
+    </div>
+    <p class="ui-hint" anvil:dom-node="where"></p>
+    <anvil-component type="CheckBox" name="order_box" prop:text="It may press buttons that order or book for real (only for a test shop or a test product)"></anvil-component>
+    <p class="ui-hint">Without this tick it stops in front of such a button, and that counts as working. A form with card fields is never sent.</p>
+    <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+    <div class="ui-row end">
+      <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="save_button" prop:text="Save and try it" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+    </div>
+  </div>
+</div>

@@ -27,6 +27,10 @@ PAGES = {
     "report": (None, "Client report"),
     "reports": ("user", "Client reports"),
     "renewals": ("user", "Renewals"),
+    "oncall": ("user", "Quiet hours and on call"),
+    "duty": (None, "On call"),
+    "approve": (None, "Roll back?"),
+    "arrived": (None, "Test message"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
 }
@@ -83,6 +87,18 @@ def _form(name):
     if name == "renewals":
         from .Pages.Renewals import Renewals
         return Renewals
+    if name == "oncall":
+        from .Pages.OnCall import OnCall
+        return OnCall
+    if name == "duty":
+        from .Pages.Duty import Duty
+        return Duty
+    if name == "approve":
+        from .Pages.Approve import Approve
+        return Approve
+    if name == "arrived":
+        from .Pages.Arrived import Arrived
+        return Arrived
     from .Pages.Admin import Admin
     return Admin
 

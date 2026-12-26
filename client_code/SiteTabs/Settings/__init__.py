@@ -32,6 +32,7 @@ class Settings(SettingsTemplate):
         self.confirm_box.selected_value = st.get("confirm_checks") or 2
         state.set_control_attr(self.interval_box, "aria-label", "Check every")
         state.set_control_attr(self.confirm_box, "aria-label", "Alert after")
+        self.rollback.open(site["id"])
 
     @handle("save_button", "click")
     def save_button_click(self, **event_args):

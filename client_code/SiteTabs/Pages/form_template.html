@@ -1,0 +1,13 @@
+<div class="st-tab jy">
+  <div class="jy-head">
+    <p class="muted">Pick the pages that matter. The robot remembers their text, structure, images and style files, tells you when an update breaks them, and holds their speed against a budget.</p>
+    <anvil-component type="Button" name="new_button" prop:text="Watch a page" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+  </div>
+  <anvil-component type="RepeatingPanel" name="list_panel" prop:item_template="VitalRPA.Items.PageCard" prop:role='["jy-list"]'></anvil-component>
+  <div class="ui-empty" anvil:name="empty">
+    <i class="ic ic-eye"></i>
+    <h2>No pages watched yet</h2>
+    <p>The home page and the page where people buy or book are a good start.</p>
+  </div>
+  <p class="ui-hint">Speed is measured from our server: the time to the first byte, the size of the HTML and the files it asks for. Your visitors' browsers need longer; the beacon measures that.</p>
+</div>

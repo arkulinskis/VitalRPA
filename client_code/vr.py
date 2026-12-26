@@ -7,6 +7,7 @@ response-time chart). Times are UTC everywhere ("robot time"): stamp() and hhmm(
 """
 import json
 
+import anvil.js
 from anvil.js import window
 
 STATUS = {"up": "Up", "slow": "Slow", "retrying": "Retrying", "down": "Down", "paused": "Paused", "maintenance": "Planned work", "blocked": "Robots blocked", "pending": "Pending"}
@@ -137,6 +138,26 @@ def draw(node, kind, data, opts=None):
 
 def snippet(key, endpoint):
     return window.VR.snippet(key, endpoint)
+
+
+def el(tag, cls="", text=None):
+    """A new DOM element; text goes in as text, never as HTML."""
+    node = window.document.createElement(tag)
+    if cls:
+        node.className = cls
+    if text is not None:
+        node.textContent = str(text)
+    return node
+
+
+def repeat(fn, ms):
+    """Call fn every ms milliseconds until stop(the returned id)."""
+    return window.setInterval(anvil.js.report_exceptions(fn), ms)
+
+
+def stop(timer):
+    if timer:
+        window.clearInterval(timer)
 
 
 def byte_size(text):

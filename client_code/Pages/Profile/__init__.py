@@ -18,6 +18,7 @@ class Profile(ProfileTemplate):
         a = state.call("get_alerts") or {}
         self.alert_box.text = a.get("alert_email") or ""
         self.digest_box.checked = bool(a.get("digest_on"))
+        self.care_box.checked = bool(a.get("care_mail"))
 
     def _show_me(self):
         me = state.me()
@@ -64,7 +65,7 @@ class Profile(ProfileTemplate):
 
     @handle("alerts_button", "click")
     def alerts_button_click(self, **event_args):
-        if state.call("save_alerts", (self.alert_box.text or "").strip(), bool(self.digest_box.checked)):
+        if state.call("save_alerts", (self.alert_box.text or "").strip(), bool(self.digest_box.checked), bool(self.care_box.checked)):
             state.toast("Alert settings saved", "ok")
 
     @handle("reset_button", "click")

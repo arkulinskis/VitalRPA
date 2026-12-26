@@ -27,6 +27,8 @@ class PlaybookForm(PlaybookFormTemplate):
         self.hook_box.text = (acts.get("webhook") or {}).get("url") or ""
         self.recheck_on.checked = "recheck" in acts
         self.repeat_on.checked = "repeat" in acts
+        self.roll_on.checked = "rollback" in acts
+        self._roll()
         self.repeat_box.items = [("Every %d minutes" % m, m) for m in (15, 30, 60)]
         self.repeat_box.selected_value = (acts.get("repeat") or {}).get("after") or 15
         state.set_control_attr(self.repeat_box, "aria-label", "How often to remind")
@@ -34,6 +36,14 @@ class PlaybookForm(PlaybookFormTemplate):
         state.set_control_attr(self.site_box, "aria-label", "On")
         state.set_control_attr(self.email_box, "aria-label", "Email to")
         state.set_control_attr(self.hook_box, "aria-label", "Webhook address")
+
+    def _roll(self):
+        """A rollback only makes sense when something is really broken."""
+        self.roll_part.visible = self.trigger_box.selected_value in ("down", "journey", "any")
+
+    @handle("trigger_box", "change")
+    def trigger_box_change(self, **event_args):
+        self._roll()
 
     @handle("", "show")
     def form_show(self, **event_args):
@@ -52,6 +62,8 @@ class PlaybookForm(PlaybookFormTemplate):
             actions.append({"type": "webhook", "url": self.hook_box.text or ""})
         if self.recheck_on.checked:
             actions.append({"type": "recheck"})
+        if self.roll_on.checked and self.roll_part.visible:
+            actions.append({"type": "rollback"})
         if self.repeat_on.checked and self.trigger_box.selected_value != "recovered":
             actions.append({"type": "repeat", "after": self.repeat_box.selected_value})
         data = {"id": self.pb_id, "name": self.name_box.text or "", "trigger": self.trigger_box.selected_value,
