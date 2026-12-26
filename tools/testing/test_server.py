@@ -412,7 +412,7 @@ BOTS.digest()
 assert len(E.OUTBOX) == mail0 + 1 and E.OUTBOX[-1]["to"] == "oncall@example.com" and "Ana's shop" in E.OUTBOX[-1]["text"]
 site_row["next_check"] = now - dt.timedelta(minutes=1)
 runs = BOTS.bot_tick()
-assert [r["bot"] for r in runs] == ["uptime", "heartbeat", "silence"] and all(r["ok"] for r in runs), runs
+assert [r["bot"] for r in runs] == ["uptime", "heartbeat", "silence", "journeys", "pages"] and all(r["ok"] for r in runs), runs
 assert all(r["ok"] for r in BOTS.bot_daily())
 T.checks.add_row(site=site_row, at=now - dt.timedelta(days=40), ok=True, slow=False, code=200, ms=1, error=None, source="robot", is_demo=False)
 BOTS.janitor()
@@ -588,7 +588,7 @@ if "legal_server" in M:
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "get_status_page", "legal_state", "legal_accept", "checkup_http", "checkup_tls", "get_report", "lifetime_status", "lifetime_confirm"}
+PUBLIC = {"confirm_arrival", "duty_page", "duty_send_code", "duty_confirm", "duty_stop", "get_approval", "answer_approval", "log_client_error", "session_ping", "get_me", "submit_feedback", "get_status_page", "legal_state", "legal_accept", "checkup_http", "checkup_tls", "get_report", "lifetime_status", "lifetime_confirm"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

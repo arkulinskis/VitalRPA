@@ -10,7 +10,7 @@ import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import Probe, Monitor, Incidents, Alerts, DemoData, Limits, Maintenance, Racks
+from . import Probe, Monitor, Incidents, Alerts, DemoData, Limits, Maintenance, PageWatch, Racks
 
 MAX_TAGS = 6
 
@@ -120,6 +120,7 @@ def _fleet_rows(owners):
 def get_console(sample=None):
     me = C.require_user()
     DemoData.ensure_loaded()
+    DemoData.ensure_extras()
     owners, mode = C.scope(me, sample)
     if mode == "sample":
         DemoData.keep_alive()
@@ -353,6 +354,12 @@ def update_site(site_id, data):
     if fields["url"] != s["url"] or fields["interval_min"] != s["interval_min"]:
         fields["next_check"] = C.now()
     late = {k: fields.pop(k) for k in LATE_COLUMNS}
+    Incidents.retitle(s, s["name"] + ": ", fields["name"] + ": ")
+    if Probe.host_of(fields["url"]) != Probe.host_of(s["url"]):
+        Monitor.set_extra(s, proven=None, proven_how=None)          # another website: show again that it's yours
+        for p in app_tables.watched_pages.search(site=s):
+            if Probe.registrable_domain(Probe.host_of(p["url"])) != Probe.registrable_domain(Probe.host_of(fields["url"])):
+                p.update(enabled=False, error="The site moved to another address. Open this page's settings and give it the new one.")
     s.update(**fields)
     if late["confirm_checks"] == Monitor.confirm_checks(s):
         late.pop("confirm_checks")
@@ -369,7 +376,7 @@ def set_site_paused(site_id, flag):
         return C.fail(err)
     if flag:
         s.update(paused=True, status="paused", status_since=C.now())
-        for kind in ("down", "slow", "silence", "blocked"):
+        for kind in ("down", "slow", "silence", "blocked", "journey", "look", "speed"):
             Incidents.resolve(site=s, kind=kind, how="Paused by %s" % C.name_of(me), by_robot=False)
     else:
         s.update(paused=False, status="pending", status_since=C.now(), next_check=C.now(), fails=0, slow_streak=0)
@@ -385,9 +392,17 @@ def delete_site(site_id):
     err = C.edit_error(s, me)
     if err:
         return C.fail(err)
-    for table in (app_tables.checks, app_tables.daily, app_tables.visits, app_tables.jserrors, app_tables.incidents, app_tables.playbooks):
+    for table in (app_tables.checks, app_tables.daily, app_tables.visits, app_tables.jserrors, app_tables.journey_runs, app_tables.journeys, app_tables.deploys, app_tables.approvals, app_tables.stopped_alarms):
         for r in table.search(site=s):
             r.delete()
+    for p in app_tables.watched_pages.search(site=s):
+        PageWatch.remove(p)
+    for inc in app_tables.incidents.search(site=s):
+        for h in app_tables.held_alerts.search(incident=inc):
+            h.delete()
+        inc.delete()
+    for r in app_tables.playbooks.search(site=s):
+        r.delete()
     sid = s.get_id()
     for p in app_tables.status_pages.search(owner=s["owner"]):
         if sid in (p["site_ids"] or []):

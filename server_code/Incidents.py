@@ -17,7 +17,23 @@ KINDS = {
     "silence": ("Visitors stopped", "warning"),
     "jserrors": ("JavaScript errors", "warning"),
     "heartbeat": ("Missed check-in", "critical"),
+    "journey": ("Journey broken", "critical"),
+    "form": ("Contact form", "warning"),
+    "look": ("Looks different", "warning"),
+    "speed": ("Over speed budget", "warning"),
 }
+
+
+SEVERAL = ("journey", "form", "look", "speed")   # a site can have more than one of these: the title says which
+
+
+def retitle(site, old, new):
+    """A site, journey or page got a new name: its open incidents follow, so the robots still find them to close."""
+    if not old or old == new:
+        return
+    for r in _open_rows(site=site):
+        if r["kind"] in SEVERAL and old in (r["title"] or ""):
+            r["title"] = C.text(r["title"].replace(old, new, 1), 160)
 
 
 def _open_rows(site=None, heartbeat=None, kind=None):
@@ -35,6 +51,8 @@ def open_incident(owner, kind, title, detail="", site=None, heartbeat=None, seve
     """Open an incident unless the same one is already open (then it may be escalated). Returns the row."""
     severity = severity or KINDS.get(kind, ("", "warning"))[1]
     for r in _open_rows(site=site, heartbeat=heartbeat, kind=kind):
+        if kind in SEVERAL and r["title"] != C.text(title, 160):
+            continue
         if severity == "critical" and r["severity"] != "critical":
             r.update(severity="critical", title=C.text(title, 160), detail=C.text(detail, 600))
         return r
@@ -68,6 +86,7 @@ def subject_name(r):
 
 
 def to_dict(r, me=None):
+    from . import Rollback
     started, resolved = C.utc(r["started"]), C.utc(r["resolved"])
     end = resolved or C.now()
     return {"id": r.get_id(), "kind": r["kind"], "kind_label": KINDS.get(r["kind"], (r["kind"], ""))[0],
@@ -77,6 +96,7 @@ def to_dict(r, me=None):
             "notes": list(r["notes"] or []), "subject": subject_name(r),
             "site_id": r["site"].get_id() if r["site"] is not None else None,
             "heartbeat_id": r["heartbeat"].get_id() if r["heartbeat"] is not None else None,
+            "rollback": Rollback.waiting_for(r) if r["kind"] in ("down", "journey", "look", "speed") and C.can_edit(r, me) else None,
             "demo": bool(r["is_demo"]), "can_edit": C.can_edit(r, me)}
 
 
@@ -95,7 +115,8 @@ def list_incidents(status="open", sample=None):
         rows = [r for r in rows if r["resolved"] is not None]
     # Open critical first, then newest.
     rows.sort(key=lambda r: (r["resolved"] is not None, r["severity"] != "critical"))
-    return {"mode": mode, "incidents": [to_dict(r, me) for r in rows[:200]], "open": open_n, "total": len(rows)}
+    from . import Guard
+    return {"mode": mode, "incidents": [to_dict(r, me) for r in rows[:200]], "open": open_n, "total": len(rows), "guard": Guard.summary(owners)}
 
 
 def _mine(incident_id, me):

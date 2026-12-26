@@ -68,6 +68,96 @@ db_schema:
     indexes: []
     server: full
     title: App settings
+  approvals:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: site
+      target: sites
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: incident
+      target: incidents
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: person
+      target: oncall_people
+      type: link_single
+    - admin_ui:
+        order: 4
+        width: 200
+      name: token
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: state
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 7
+        width: 200
+      name: expires
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 200
+      name: from_version
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: to_version
+      type: string
+    - admin_ui:
+        order: 10
+        width: 200
+      name: sent_to
+      type: string
+    - admin_ui:
+        order: 11
+        width: 200
+      name: approved_by
+      type: string
+    - admin_ui:
+        order: 12
+        width: 200
+      name: approved_at
+      type: datetime
+    - admin_ui:
+        order: 13
+        width: 200
+      name: result
+      type: string
+    - admin_ui:
+        order: 14
+        width: 200
+      name: steps
+      type: simpleObject
+    - admin_ui:
+        order: 15
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Rollback approvals
   bot_runs:
     client: none
     columns:
@@ -184,6 +274,11 @@ db_schema:
         width: 300
       name: result
       type: simpleObject
+    - admin_ui:
+        order: 4
+        width: 200
+      name: visitor
+      type: string
     indexes: []
     server: full
     title: Free check-ups
@@ -274,6 +369,39 @@ db_schema:
     indexes: []
     server: full
     title: Daily
+  deploys:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: site
+      target: sites
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: at
+      type: datetime
+    - admin_ui:
+        order: 3
+        width: 200
+      name: version
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Deploys
   error_log:
     client: none
     columns:
@@ -457,6 +585,50 @@ db_schema:
     indexes: []
     server: full
     title: Heartbeats
+  held_alerts:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: incident
+      target: incidents
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: playbook
+      target: playbooks
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: trigger
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: at
+      type: datetime
+    - admin_ui:
+        order: 5
+        width: 200
+      name: due
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: escalate
+      type: datetime
+    indexes: []
+    server: full
+    title: Held alerts
   incidents:
     client: none
     columns:
@@ -531,6 +703,193 @@ db_schema:
     indexes: []
     server: full
     title: Incidents
+  journey_runs:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: journey
+      target: journeys
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: site
+      target: sites
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: at
+      type: datetime
+    - admin_ui:
+        order: 4
+        width: 200
+      name: ok
+      type: bool
+    - admin_ui:
+        order: 5
+        width: 200
+      name: state
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: ms
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: steps
+      type: simpleObject
+    - admin_ui:
+        order: 8
+        width: 200
+      name: source
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: note
+      type: string
+    - admin_ui:
+        order: 10
+        width: 200
+      name: code
+      type: string
+    - admin_ui:
+        order: 11
+        width: 200
+      name: token
+      type: string
+    - admin_ui:
+        order: 12
+        width: 200
+      name: answered
+      type: datetime
+    - admin_ui:
+        order: 13
+        width: 200
+      name: answered_by
+      type: string
+    - admin_ui:
+        order: 14
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Journey runs
+  journeys:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: site
+      target: sites
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: kind
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: mode
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: steps
+      type: simpleObject
+    - admin_ui:
+        order: 6
+        width: 200
+      name: settings
+      type: simpleObject
+    - admin_ui:
+        order: 7
+        width: 200
+      name: every_min
+      type: number
+    - admin_ui:
+        order: 8
+        width: 200
+      name: enabled
+      type: bool
+    - admin_ui:
+        order: 9
+        width: 200
+      name: allow_order
+      type: bool
+    - admin_ui:
+        order: 10
+        width: 200
+      name: token
+      type: string
+    - admin_ui:
+        order: 11
+        width: 200
+      name: next_run
+      type: datetime
+    - admin_ui:
+        order: 12
+        width: 200
+      name: last_run
+      type: datetime
+    - admin_ui:
+        order: 13
+        width: 200
+      name: last_state
+      type: string
+    - admin_ui:
+        order: 14
+        width: 200
+      name: last_note
+      type: string
+    - admin_ui:
+        order: 15
+        width: 200
+      name: last_result
+      type: simpleObject
+    - admin_ui:
+        order: 16
+        width: 200
+      name: fails
+      type: number
+    - admin_ui:
+        order: 17
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 18
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Journeys
   jserrors:
     client: none
     columns:
@@ -702,6 +1061,158 @@ db_schema:
     indexes: []
     server: full
     title: Maintenance windows
+  oncall_people:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: email
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: token
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: code
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: code_at
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: tries
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: confirmed
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 200
+      name: stopped
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 10
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: On-call people
+  oncall_shifts:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: person
+      target: oncall_people
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: starts
+      type: datetime
+    - admin_ui:
+        order: 3
+        width: 200
+      name: ends
+      type: datetime
+    - admin_ui:
+        order: 4
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 5
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: On-call shifts
+  page_shots:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: page
+      target: watched_pages
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: kind
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: at
+      type: datetime
+    - admin_ui:
+        order: 3
+        width: 200
+      name: image
+      type: media
+    - admin_ui:
+        order: 4
+        width: 200
+      name: grid
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: rows
+      type: number
+    - admin_ui:
+        order: 6
+        width: 200
+      name: place
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: diff
+      type: simpleObject
+    - admin_ui:
+        order: 8
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Page pictures
   playbooks:
     client: none
     columns:
@@ -809,6 +1320,31 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 9
+        width: 200
+      name: brand_name
+      type: string
+    - admin_ui:
+        order: 10
+        width: 200
+      name: brand_color
+      type: string
+    - admin_ui:
+        order: 11
+        width: 200
+      name: brand_logo
+      type: media
+    - admin_ui:
+        order: 12
+        width: 200
+      name: contact
+      type: string
+    - admin_ui:
+        order: 13
+        width: 200
+      name: work
+      type: simpleObject
     indexes: []
     server: full
     title: Client reports
@@ -1001,6 +1537,41 @@ db_schema:
         width: 200
       name: ssl_life
       type: number
+    - admin_ui:
+        order: 37
+        width: 200
+      name: proof_token
+      type: string
+    - admin_ui:
+        order: 38
+        width: 200
+      name: proven
+      type: datetime
+    - admin_ui:
+        order: 39
+        width: 200
+      name: proven_how
+      type: string
+    - admin_ui:
+        order: 40
+        width: 200
+      name: proof_checked
+      type: datetime
+    - admin_ui:
+        order: 41
+        width: 200
+      name: deploy_token
+      type: string
+    - admin_ui:
+        order: 42
+        width: 200
+      name: rollback_url
+      type: string
+    - admin_ui:
+        order: 43
+        width: 200
+      name: rollback_secret
+      type: string
     indexes: []
     server: full
     title: Sites
@@ -1114,6 +1685,54 @@ db_schema:
     indexes: []
     server: full
     title: Status page updates
+  stopped_alarms:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: site
+      target: sites
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: at
+      type: datetime
+    - admin_ui:
+        order: 3
+        width: 200
+      name: last
+      type: datetime
+    - admin_ui:
+        order: 4
+        width: 200
+      name: reason
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: detail
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: times
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Stopped alarms
   users:
     client: none
     columns:
@@ -1219,6 +1838,16 @@ db_schema:
       client_hidden: false
       name: digest_on
       type: bool
+    - admin_ui:
+        order: 17
+        width: 200
+      name: quiet
+      type: simpleObject
+    - admin_ui:
+        order: 18
+        width: 200
+      name: care_mail
+      type: bool
     indexes: []
     server: full
     title: Users
@@ -1244,6 +1873,149 @@ db_schema:
     indexes: []
     server: full
     title: Visits
+  watched_pages:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: site
+      target: sites
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: url
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: every_min
+      type: number
+    - admin_ui:
+        order: 5
+        width: 200
+      name: enabled
+      type: bool
+    - admin_ui:
+        order: 6
+        width: 200
+      name: sensitivity
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: ignore
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: baseline
+      type: simpleObject
+    - admin_ui:
+        order: 9
+        width: 200
+      name: baseline_at
+      type: datetime
+    - admin_ui:
+        order: 10
+        width: 200
+      name: latest
+      type: simpleObject
+    - admin_ui:
+        order: 11
+        width: 200
+      name: latest_at
+      type: datetime
+    - admin_ui:
+        order: 12
+        width: 200
+      name: state
+      type: string
+    - admin_ui:
+        order: 13
+        width: 200
+      name: change
+      type: simpleObject
+    - admin_ui:
+        order: 14
+        width: 200
+      name: noise
+      type: simpleObject
+    - admin_ui:
+        order: 15
+        width: 200
+      name: budget_ms
+      type: number
+    - admin_ui:
+        order: 16
+        width: 200
+      name: budget_kb
+      type: number
+    - admin_ui:
+        order: 17
+        width: 200
+      name: budget_requests
+      type: number
+    - admin_ui:
+        order: 18
+        width: 200
+      name: speed_state
+      type: string
+    - admin_ui:
+        order: 19
+        width: 200
+      name: speed
+      type: simpleObject
+    - admin_ui:
+        order: 20
+        width: 200
+      name: good
+      type: simpleObject
+    - admin_ui:
+        order: 21
+        width: 200
+      name: cause
+      type: simpleObject
+    - admin_ui:
+        order: 22
+        width: 200
+      name: history
+      type: simpleObject
+    - admin_ui:
+        order: 23
+        width: 200
+      name: next_run
+      type: datetime
+    - admin_ui:
+        order: 24
+        width: 200
+      name: error
+      type: string
+    - admin_ui:
+        order: 25
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 26
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Watched pages
 metadata:
   description: 'Website robots for busy teams: uptime checks every hour, SSL and domain expiry watch, a visitor beacon under
     1 KB, and playbooks that act when something breaks.'

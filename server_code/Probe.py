@@ -170,14 +170,15 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def post_json(url, payload, timeout=10):
+def post_json(url, payload, timeout=10, body=None, headers=None):
     """POST JSON to a playbook's webhook, with the same private-network guard as the checks and no redirects.
+    body / headers: the exact bytes and extra headers of a signed call (Rollback).
     Returns the HTTP status; raises OSError (URLError) when nothing answered."""
     host = host_of(url)
     if not url.startswith("https://") or not host or _private_ip(host) or not _resolves_public(host):
         raise OSError("Blocked: that address is inside a private network")
-    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST",
-                                 headers={"Content-Type": "application/json", "User-Agent": "VitalRPA-Bot/1.0"})
+    req = urllib.request.Request(url, data=body if body is not None else json.dumps(payload).encode("utf-8"), method="POST",
+                                 headers=dict({"Content-Type": "application/json", "User-Agent": "VitalRPA-Bot/1.0"}, **(headers or {})))
     try:
         with _opener(_NoRedirects(), {}).open(req, timeout=timeout) as r:
             return int(r.getcode() or 0)

@@ -50,14 +50,16 @@ def update_profile(name):
 def get_alerts():
     user = C.require_user()
     return {"alert_email": user["alert_email"] or "", "email": user["email"], "alerts_on": user["alerts_on"] is not False,
-            "digest_on": bool(user["digest_on"])}
+            "digest_on": bool(user["digest_on"]), "care_mail": bool(C.col(user, "care_mail"))}
 
 
 @anvil.server.callable(require_user=True)
-def save_alerts(alert_email, digest_on):
+def save_alerts(alert_email, digest_on, care_mail=None):
     user = C.require_user()
     alert_email = C.text(alert_email, 120)
     if alert_email and ("@" not in alert_email or "." not in alert_email.split("@")[-1]):
         return C.fail("That email address doesn't look right.")
     user.update(alert_email=alert_email or None, digest_on=bool(digest_on))
+    if care_mail is not None:
+        user["care_mail"] = bool(care_mail)
     return C.ok(alerts=get_alerts())

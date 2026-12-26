@@ -3,6 +3,8 @@
   /_/api/b?k=SITEKEY&t=v&p=/path&r=referrer-host&w=width&l=load-ms&f=ttfb-ms    a page view (the snippet)
   /_/api/b?k=SITEKEY&t=e&p=/path&m=message&s=source:line                        a JavaScript error (the snippet)
   /_/api/hb?t=TOKEN                                                              a cron job checking in
+  /_/api/hb?t=jr_TOKEN   (POST, JSON)                                            a browser script reporting a journey (Journeys.report)
+  /_/api/hb?t=dp_TOKEN&v=1.4.2                                                   a deploy: a new version is live (Rollback.deployed)
 
 The snippet (web/pages/site.html, snippet()) sends these with navigator.sendBeacon after the page has
 loaded, so it never slows a page down. No cookies: unique visitors are counted with a fingerprint
@@ -136,9 +138,28 @@ def _error(site, d, p, path, at):
                                 "%d errors today. Latest: %s" % (d["errors"], message), site=site)
 
 
+def _body():
+    """The request's body as bytes, whatever content type it came with."""
+    body = anvil.server.request.body
+    if body is None:
+        return b""
+    if isinstance(body, bytes):
+        return body
+    return body.encode("utf-8") if isinstance(body, str) else body.get_bytes()
+
+
 @anvil.server.http_endpoint("/hb", methods=["GET", "POST", "HEAD"], enable_cors=True)
 def heartbeat(**kw):
     p = _params(kw)
+    token = C.text(p.get("t"), 40)
+    if token.startswith("jr_"):      # a browser script reporting a journey, step by step (RunnerKit)
+        from . import Journeys
+        code, text = Journeys.report(token, _body())
+        return anvil.server.HttpResponse(code, text + "\n", headers={"Content-Type": "text/plain", "Cache-Control": "no-store"})
+    if token.startswith("dp_"):      # a deploy script saying "a new version is live"
+        from . import Rollback
+        code, text = Rollback.deployed(token, p.get("v"))
+        return anvil.server.HttpResponse(code, text + "\n", headers={"Content-Type": "text/plain", "Cache-Control": "no-store"})
     hb = app_tables.heartbeats.get(token=C.text(p.get("t"), 40)) if p.get("t") else None
     if hb is None:
         return anvil.server.HttpResponse(404, "Unknown heartbeat token\n", headers={"Content-Type": "text/plain"})

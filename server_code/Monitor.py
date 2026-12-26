@@ -20,10 +20,12 @@ import threading
 import time
 
 from anvil.tables import app_tables
+import anvil.tables as tables
 
 from . import common as C
 from . import Probe
 from . import Incidents
+from . import Guard
 from . import Maintenance
 
 SLOW_STREAK = 3
@@ -94,6 +96,8 @@ def set_extra(site, **fields):
         try:
             if site[k] != v:
                 site[k] = v
+        except tables.TransactionConflict:
+            raise
         except Exception as e:  # noqa: BLE001 - column not there until the Schema Mismatch is accepted
             print("set_extra %s: %r" % (k, e))
             done = False
@@ -117,6 +121,7 @@ def _not_counted(site, r, at):
     app_tables.checks.add_row(site=site, at=at, ok=True, slow=False, code=None, ms=r.get("ms"),
                               error="Not counted: the robot's own connection failed (%s)" % why[:120],
                               source=NETWORK_SOURCE, is_demo=bool(site["is_demo"]))
+    Guard.note(site, "robot_line", "%s, but the control addresses didn't answer either" % why[:120], at=at)
     site.update(last_check=at, next_check=at + dt.timedelta(minutes=RETRY_MIN))
     return {"state": "skipped", "status": site["status"], "code": None, "ms": r.get("ms"),
             "problem": "Not counted: the robot's own connection failed", "at": C.iso(at), "redirects": None, "bytes": None}
@@ -126,6 +131,7 @@ def _maintenance(site, r, at, problem, window):
     """The site failed (or was slow) during planned work: keep looking, stay quiet, count nothing."""
     app_tables.checks.add_row(site=site, at=at, ok=False, slow=False, code=r.get("code"), ms=r.get("ms"),
                               error="Planned work (%s): %s" % (window["title"], problem), source=MAINT_SOURCE, is_demo=bool(site["is_demo"]))
+    Guard.note(site, "planned", "%s, during \u201c%s\u201d" % (problem, window["title"]), at=at)
     nxt = min(at + dt.timedelta(minutes=site["interval_min"] or 60), max(window["end"], at) + dt.timedelta(minutes=1))
     changes = dict(last_check=at, last_ms=r.get("ms"), last_code=r.get("code"), last_error=problem, next_check=nxt, fails=0, slow_streak=0)
     if not site["paused"] and site["status"] != "maintenance":
@@ -141,6 +147,7 @@ def _blocked(site, r, at):
     why = "%s's firewall asked the robot to prove it's human (HTTP %s)" % (who, r.get("code"))
     app_tables.checks.add_row(site=site, at=at, ok=True, slow=False, code=r.get("code"), ms=r.get("ms"), error="Not counted: " + why,
                               source=BLOCKED_SOURCE, is_demo=bool(site["is_demo"]))
+    Guard.note(site, "blocked", why, at=at)
     changes = dict(last_check=at, last_ms=r.get("ms"), last_code=r.get("code"), last_error=why,
                    next_check=at + dt.timedelta(minutes=site["interval_min"] or 60))
     if not site["paused"] and site["status"] != "blocked":
@@ -215,6 +222,13 @@ def run_check(site, at=None, source="robot", timeout=12, result=None):
     slow_streak = (site["slow_streak"] or 0) + 1 if state == "slow" else 0
     interval = site["interval_min"] or 60
     need = confirm_checks(site)
+    if state == "fail" and fails >= need and site["status"] != "down" and not demo:
+        two = Guard.second_place(site)
+        if two and two["ok"] and C.utc(two["at"]) >= at - dt.timedelta(minutes=RETRY_MIN + 1):   # seen working while we saw it fail
+            Guard.note(site, "runner", "%s here, but %s loaded it at %s UTC" % (problem, two["place"], C.utc(two["at"]).strftime("%H:%M")), at=at)
+            need = fails + 1
+    if state != "fail" and site["status"] == "retrying" and site["fails"]:
+        Guard.note(site, "recovered", "%s, then fine again %d minutes later" % (site["last_error"] or "It failed", max(1, round((at - (C.utc(site["last_check"]) or at)).total_seconds() / 60))), at=at)
     if state == "fail" and fails < need:
         status, nxt = "retrying", at + dt.timedelta(minutes=RETRY_MIN)
     elif state == "fail":
@@ -237,7 +251,9 @@ def run_check(site, at=None, source="robot", timeout=12, result=None):
 
     name = site["name"]
     if state == "fail" and fails >= need:
-        Incidents.open_incident(site["owner"], "down", "%s is down" % name, problem, site=site)
+        known = site["status_since"] is not None and C.utc(site["status_since"]) != at   # down already: the incident is open
+        Incidents.open_incident(site["owner"], "down", "%s is down" % name,
+                                problem if known or demo else "%s. %s" % (problem, Guard.evidence(site, fails, r.get("code"))), site=site)
     if site["status"] != "blocked":
         Incidents.resolve(site=site, kind="blocked", how="The robots can load it again")
     if state != "fail":

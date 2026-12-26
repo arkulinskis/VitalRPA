@@ -13,11 +13,15 @@ FREE = [
     "10 sites, every check and every alert",
     "Planned work, server room, bulk add, client reports",
     "One public status page with updates, feed and badge",
+    "False alarm guard, quiet hours, on-call, rollback button",
+    "2 journeys, 1 form test, 5 watched pages, 1 branded report",
 ]
 PAID = [
     "50 sites instead of 10 (10 of them every 5 minutes)",
     "25 status pages: one per client",
     "Your own name on them: the VitalRPA line goes away",
+    "25 journeys, 10 form tests, 50 watched pages",
+    "Your name, colour and logo on every client report",
 ]
 PRICE = 49
 CAPS = {}

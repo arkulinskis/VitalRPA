@@ -8,6 +8,7 @@ Anvil Scheduled Tasks (SCHEDULED_TASKS in tools/sync_to_anvil.py) call:
 Each robot run is logged in bot_runs. Admin -> Robots can pause them all (setting "bots_paused") or run one now.
 """
 import datetime as dt
+import threading
 import time
 
 import anvil.email
@@ -17,7 +18,7 @@ import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import Monitor, Incidents, Alerts, Beacon, Maintenance
+from . import Monitor, Incidents, Alerts, Beacon, Maintenance, Duty, Journeys, PageRead, PageWatch, Probe, Reports, Walker
 
 TICK_BUDGET_S = 240   # a sweep starts no new group after this; what is left waits for the next tick
 SIDE_BY_SIDE = 10     # sites loaded at the same time
@@ -35,12 +36,18 @@ BOTS = [
      "does": "Notices when a site with the snippet stops receiving visitors (the snippet was removed, or the site is broken for real people)."},
     {"key": "heartbeat", "name": "Heartbeat watchdog", "icon": "heart", "cron": "*/5 * * * *", "every": "every 5 min",
      "does": "Notices when a backup, cron job or script misses its check-in."},
+    {"key": "journeys", "name": "Journey walker", "icon": "route", "cron": "*/5 * * * *", "every": "every 5 min",
+     "does": "Walks the journeys you wrote down (open, follow, fill in, press, expect) and stops before anything is ordered or paid. Once a week it sends "
+             "the contact form test. Only on sites you have shown to be yours."},
+    {"key": "pages", "name": "Page watcher", "icon": "eye", "cron": "*/5 * * * *", "every": "every 5 min",
+     "does": "Compares the text, structure, images and style files of the pages you picked with how they were, and holds their speed against a budget. "
+             "It looks a second time 10 minutes later before it says anything."},
     {"key": "certs", "name": "Certificate & domain inspector", "icon": "lock", "cron": "0 6 * * *", "every": "daily 06:00 UTC",
      "does": "Reads every HTTPS certificate and the domain registration, and warns 14 and 30 days before they expire, or sooner when an automatic renewal is late."},
     {"key": "janitor", "name": "Janitor", "icon": "database", "cron": "0 6 * * *", "every": "daily 06:00 UTC",
-     "does": "Deletes raw checks after 30 days, visitor fingerprints and free check-ups after 2 days. Daily totals stay."},
+     "does": "Deletes raw checks after 30 days, journey runs after 90, visitor fingerprints and free check-ups after 2 days. Daily totals stay."},
     {"key": "digest", "name": "Morning digest", "icon": "mail", "cron": "0 6 * * *", "every": "daily 06:00 UTC",
-     "does": "Emails a one-screen summary of the last 24 hours to everyone who switched it on."},
+     "does": "Emails a one-screen summary of the last 24 hours to everyone who switched it on. On the 1st it can tell you that last month's client reports are ready."},
 ]
 BOT_KEYS = {b["key"] for b in BOTS}
 
@@ -49,7 +56,8 @@ def paused():
     return bool(C.get_setting("bots_paused", False))
 
 
-def run_bot(key, fn, demo=False):
+def run_bot(key, fn, demo=False, quiet=False):
+    """quiet=True: a run that had nothing to do leaves no line in the log."""
     t0 = time.monotonic()
     try:
         handled, summary = fn()
@@ -57,6 +65,8 @@ def run_bot(key, fn, demo=False):
     except Exception as e:  # noqa: BLE001 - log it, the next run tries again
         handled, summary, ok = 0, "Error: %s" % str(e)[:200], False
         print("bot %s failed: %r" % (key, e))
+    if quiet and ok and not handled:
+        return {"bot": key, "handled": 0, "summary": summary, "ok": True}
     app_tables.bot_runs.add_row(bot=key, at=C.now(), ms=int((time.monotonic() - t0) * 1000), handled=handled,
                                 summary=C.text(summary, 300), ok=ok, is_demo=demo)
     return {"bot": key, "handled": handled, "summary": summary, "ok": ok}
@@ -88,6 +98,8 @@ def _check_due(ids, start, budget_s, now=None):
             group = _claim(ids[i:i + SIDE_BY_SIDE], now or C.now())
             real = [s for s in group if not Monitor.simulated(s)]
             got = dict(zip([s.get_id() for s in real], Monitor.fetch_all([Monitor.fetch_args(s, DOWN_TIMEOUT_S if s["status"] == "down" else 12) for s in real])))
+            if sum(1 for x in got.values() if not (x or {}).get("code")) >= 3:
+                Probe.reference_ok(0)      # several sites silent at once: ask the control address again, not the memory of a minute ago
             for k, s in enumerate(group):
                 r = Monitor.run_check(s, result=got.get(s.get_id()))
                 if r["state"] == "skipped":
@@ -171,8 +183,13 @@ def janitor():
     old_log = app_tables.actions_log.search(at=q.less_than(now - dt.timedelta(days=90)))
     old_runs = app_tables.bot_runs.search(at=q.less_than(now - dt.timedelta(days=14)))
     old_checkups = app_tables.checkups.search(at=q.less_than(now - dt.timedelta(days=2)))
+    from . import Guard
+    old_walks = app_tables.journey_runs.search(at=q.less_than(now - dt.timedelta(days=90)))
+    old_stops = app_tables.stopped_alarms.search(last=q.less_than(now - dt.timedelta(days=Guard.KEEP_DAYS)))
+    old_deploys = app_tables.deploys.search(at=q.less_than(now - dt.timedelta(days=400)))
+    old_asks = app_tables.approvals.search(created=q.less_than(now - dt.timedelta(days=400)))
     n = 0
-    for rows in (old_checks, old_visits, old_log, old_runs, old_checkups):
+    for rows in (old_checks, old_visits, old_log, old_runs, old_checkups, old_walks, old_stops, old_deploys, old_asks):
         for r in rows:
             r.delete()
             n += 1
@@ -211,10 +228,11 @@ def digest():
             sent += 1
         except Exception as e:  # noqa: BLE001
             print("digest to %s failed: %r" % (u.get_id(), e))
+    sent += Reports.care_mail()
     return sent, "Sent %d digest%s" % (sent, "" if sent == 1 else "s")
 
 
-SWEEPS = {"uptime": sweep_uptime, "heartbeat": sweep_heartbeats, "silence": sweep_silence, "certs": sweep_certs,
+SWEEPS = {"journeys": Journeys.sweep, "pages": PageWatch.sweep, "uptime": sweep_uptime, "heartbeat": sweep_heartbeats, "silence": sweep_silence, "certs": sweep_certs,
           "janitor": janitor, "digest": digest}
 
 
@@ -225,10 +243,12 @@ def bot_tick():
         return "paused"
     # checks first: a slow webhook of someone's playbook must not hold up everybody's checks
     out = [run_bot(k, SWEEPS[k]) for k in ("uptime", "heartbeat", "silence")]
-    try:
-        Alerts.remind()
-    except Exception as e:  # noqa: BLE001 - reminders never stop the robots
-        print("reminders failed: %r" % (e,))
+    for what in (Duty.release, Alerts.remind):
+        try:
+            what()
+        except Exception as e:  # noqa: BLE001 - reminders never stop the robots
+            print("%s failed: %r" % (what.__name__, e))
+    out += [run_bot(k, SWEEPS[k], quiet=True) for k in ("journeys", "pages")]     # the slowest last: they load whole pages
     return out
 
 
@@ -246,11 +266,39 @@ def bot_first_visit(ids):
     if paused():
         return "paused"
     out = run_bot("uptime", lambda: (_check_due(ids, time.monotonic(), TICK_BUDGET_S)[0], "First visit to %d new site%s" % (len(ids), "" if len(ids) == 1 else "s")))
+    fill_names(ids)
     for i in ids:
         s = C.row_by_id(app_tables.sites, i)
         if s is not None:
             Monitor.inspect(s)
     return out
+
+
+def fill_names(ids):
+    """Sites that are still called like their address get the name the page gives itself."""
+    todo = [s for s in (C.row_by_id(app_tables.sites, i) for i in ids) if s is not None and s["name"] in (Probe.host_of(s["url"]), Probe.host_of(s["url"]).removeprefix("www."))]
+    got: dict = {}
+
+    def look(sid, url):
+        try:
+            r = Walker.Session(None, timeout=10, max_s=20, agent=Probe.UA).open(url)
+            if r["code"] and r["code"] < 400:
+                got[sid] = PageRead.nice_name(PageRead.read(r["html"], r["url"], ()), Probe.host_of(url))
+        except Exception as e:  # noqa: BLE001 - a name is a nicety
+            print("no name for a new site: %r" % (e,))
+    for i in range(0, len(todo), SIDE_BY_SIDE):
+        crew = [threading.Thread(target=look, args=(s.get_id(), s["url"]), daemon=True) for s in todo[i:i + SIDE_BY_SIDE]]
+        for t in crew:
+            t.start()
+        for t in crew:
+            t.join(25)
+    n = 0
+    for s in todo:
+        name = C.text(got.get(s.get_id()), 60)
+        if name:
+            s["name"] = name
+            n += 1
+    return n
 
 
 @anvil.server.background_task
@@ -399,6 +447,8 @@ def get_bots(sample=None):
              "silence": _n(sum(1 for s in sites if s["quiet_hours"] and s["last_beat"]), "site") + " with an alarm",
              "heartbeat": _n(len(hbs), "heartbeat"),
              "certs": _n(sum(1 for s in sites if (s["url"] or "").startswith("https")), "HTTPS site"),
+             "journeys": _n(sum(len(app_tables.journeys.search(owner=o, enabled=True)) for o in owners), "journey") + " switched on",
+             "pages": _n(sum(len(app_tables.watched_pages.search(owner=o, enabled=True)) for o in owners), "page") + " watched",
              "janitor": "keeps 30 days of raw checks", "digest": "on" if me["digest_on"] else "off for you"}
     bots = []
     for b in BOTS:

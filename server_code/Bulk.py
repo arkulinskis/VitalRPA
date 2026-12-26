@@ -1,7 +1,8 @@
 """Add many sites at once: paste a list, or the CSV another monitor exported. Nothing is saved until bulk_add, which reads
 the same text again, so what was previewed is what gets added.
 
-Understood: one address per line; "address, name, #tag"; CSV with a header (UptimeRobot, Better Stack, Pingdom and
+Understood: one address per line; "address, name, #tag"; a client list as people write it ("Harbor Dental (harbordental.com)",
+"Maple Law, info@maplelaw.com": the part after the @ is their website unless it's a mail provider); CSV with a header (UptimeRobot, Better Stack, Pingdom and
 spreadsheets all have a column called something like URL and one like Name).
 """
 import csv
@@ -30,9 +31,41 @@ def _tags(raw):
     return out[:6]
 
 
+# mail providers: an address there says nothing about the client's own website
+MAILBOXES = re.compile(r"(?i)^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|gmx|web|t-online|orange|free|laposte|videotron|sympatico|inbox|mail|proton|protonmail|pm|fastmail|zoho|yandex|bk|list|comcast|verizon|att|btinternet)\.[a-z.]{2,8}$")
+LINE_END = re.compile(r"\.(?:[a-z]{2,24}|xn--[a-z0-9-]+)$")
+
+
+def _bare(word):
+    return (word or "").strip().strip("()[]<>{}\"\u201c\u201d'`,;!").rstrip(".:")
+
+
 def _looks_like_url(cell):
-    c = (cell or "").strip()
-    return bool("." in c and Probe.normalize_url(c))
+    c = _bare(cell)
+    url = Probe.normalize_url(c) if "." in c and "@" not in c else None
+    return bool(url and ("://" in c or LINE_END.search(Probe.host_of(url)) or re.match(r"^[\d.]+(:\d+)?(/|$)", c)))
+
+
+def _from_mail(word):
+    """info@maplelaw.com -> maplelaw.com, or "" for Gmail and friends."""
+    m = re.match(r"^(?:mailto:)?[^@\s]+@([a-z0-9.-]+\.[a-z]{2,24})$", _bare(word).lower())
+    return m.group(1) if m and not MAILBOXES.match(m.group(1)) else ""
+
+
+def _free_text(words):
+    """(address, the words that are left) from one line as a person wrote it."""
+    sure = [w for w in words if _looks_like_url(w)]
+    if sure:
+        hit = next((w for w in sure if "://" in w or _bare(w).lower().startswith("www.")), sure[-1])
+        return _bare(hit), [w for w in words if w != hit and "@" not in w]
+    for w in words:
+        if _from_mail(w):
+            return _from_mail(w), [x for x in words if x != w]
+    return (_bare(words[0]) if len(words) == 1 else ""), [w for w in words if "@" not in w]
+
+
+def _tidy(name):
+    return re.sub(r"^[\s\-*\u2022\u2013\u2014|:.)\d]*(?=\D)|[\s\-\u2013\u2014|:,(]+$", "", " ".join(name.split())) if not name.strip().isdigit() else ""
 
 
 def _cells(text):
@@ -52,11 +85,17 @@ def _line(row):
     """(address, name, tags) from a row without a header."""
     if len(row) == 1:
         words = row[0].split()
-        url = next((w for w in words if _looks_like_url(w)), words[0] if words else "")
-        rest = [w for w in words if w != url]
-        return url, " ".join(w for w in rest if not w.startswith("#")), [w[1:] for w in rest if w.startswith("#")]
-    url = next((c for c in row if _looks_like_url(c)), row[0])
-    rest = [c for c in row if c and c != url]
+        url, rest = _free_text(words)
+        return url or row[0], _tidy(" ".join(w for w in rest if not w.startswith("#"))), [w[1:] for w in rest if w.startswith("#")]
+    hit = next((c for c in row if _looks_like_url(c)), None)
+    if hit is None:       # no cell is an address by itself: "Harbor Dental (harbordental.com)", "info@maplelaw.com"
+        hit = next((c for c in row if _free_text(c.split())[0] and (len(c.split()) > 1 or "@" in c)), row[0])
+        url, left = _free_text(hit.split())
+        row = [_tidy(" ".join(left)) if c == hit else c for c in row] if url else row
+        url = url or row[0]
+    else:
+        url = _bare(hit)
+    rest = [c for c in row if c and c != hit and "@" not in c]
     tags = [t for c in rest if c.startswith("#") for t in _tags(c)]
     names = [c for c in rest if not c.startswith("#") and not re.match(r"^[\d.,:%\s-]+$", c)]
     return url, names[0] if names else "", tags
@@ -154,4 +193,19 @@ def bulk_add(text, interval_min=60, tag="", leave_out=()):
         ids.append(row.get_id())
     Alerts.default_playbook(me)
     anvil.server.launch_background_task("bot_first_visit", ids)
-    return C.ok(added=len(todo))
+    return C.ok(added=len(todo), ids=ids)
+
+
+@anvil.server.callable(require_user=True)
+def bulk_progress(ids):
+    """What the robots have filled in so far for sites that were just added: name, first visit, certificate and domain dates."""
+    me = C.require_user()
+    out = []
+    for i in (ids if isinstance(ids, (list, tuple)) else [])[:MAX_LINES]:
+        s = C.row_by_id(app_tables.sites, i)
+        if s is None or not C.can_view(s, me):
+            continue
+        out.append({"id": i, "name": s["name"], "host": Probe.host_of(s["url"]), "status": s["status"] or "pending", "ms": s["last_ms"], "error": s["last_error"] or "",
+                    "ssl_days": Monitor.days_left(s["ssl_expires"]), "ssl_error": s["ssl_error"] or "", "domain_days": Monitor.days_left(s["domain_expires"]),
+                    "domain_error": s["domain_error"] or "", "https": (s["url"] or "").startswith("https"), "done": s["inspected"] is not None and s["last_check"] is not None})
+    return C.ok(sites=out, done=all(x["done"] for x in out))

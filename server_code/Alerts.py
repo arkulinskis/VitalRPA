@@ -4,9 +4,11 @@ A playbook = a trigger (an incident kind, "recovered" or "any") + optionally one
   email   {type, to}    to = "" means the owner's alert address
   webhook {type, url}   POSTs JSON with "text" (Slack, Teams, Google Chat) and "content" (Discord)
   recheck {type}        the robot loads the site again right away on a fresh connection and writes the result as a note
+  rollback {type}       asks whoever is on call for one tap, then calls the site's own rollback address (Rollback)
   repeat  {type, after} nobody pressed "I'm on it" after so many minutes: the email and webhook go out again, REPEATS times at most
 One outage, one alert: while a robot sweep runs, "down" and "recovered" are held (hold / release) and sites that failed in
 the same sweep go out as ONE message per playbook, which names the server if they share one (Racks).
+Emails without an address go to whoever is on call, and wait during quiet hours unless they may wake somebody (Duty).
 Every action is written to actions_log. Sample-fleet playbooks only pretend (nothing is sent).
 """
 import datetime as dt
@@ -19,6 +21,7 @@ import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
+from . import Duty
 
 TRIGGERS = [
     ("down", "A site goes down"),
@@ -28,11 +31,15 @@ TRIGGERS = [
     ("silence", "Visitors stop arriving"),
     ("jserrors", "JavaScript errors pile up"),
     ("heartbeat", "A cron job misses its check-in"),
+    ("journey", "A journey breaks"),
+    ("form", "A contact form test fails"),
+    ("look", "A page suddenly looks different"),
+    ("speed", "A page goes over its speed budget"),
     ("any", "Any new incident"),
     ("recovered", "Something recovers"),
 ]
 TRIGGER_KEYS = {k for k, _ in TRIGGERS}
-ACTION_TYPES = ("email", "webhook", "recheck")
+ACTION_TYPES = ("email", "webhook", "recheck", "rollback")
 REPEAT_AFTER = (15, 30, 60)
 REPEATS = 3
 MAX_ACTIONS_PER_HOUR = 60
@@ -55,12 +62,22 @@ def release():
         if inc["owner"] is not None:
             groups.setdefault((inc["owner"].get_id(), trigger), []).append(inc)
     for (_, trigger), incs in groups.items():
+        if trigger == "down" and len(incs) > 1:
+            _count_grouped(incs)
         for pb in app_tables.playbooks.search(owner=incs[0]["owner"], enabled=True):
             mine = [i for i in incs if _matches(pb, trigger, i)]
             if len(mine) == 1:
                 run_playbook(pb, mine[0], trigger)
             elif mine:
                 run_together(pb, mine, trigger)
+
+
+def _count_grouped(incs):
+    from . import Guard, Racks
+    sites = [i["site"] for i in incs if i["site"] is not None]
+    server = Racks.shared_by(sites) if len(sites) == len(incs) else None
+    if server:
+        Guard.note(sites[0], "grouped", "%d sites on %s went down together: one message instead of %d" % (len(sites), server, len(sites)), n=len(sites) - 1)
 
 
 def _matches(pb, trigger, incident):
@@ -141,17 +158,17 @@ def run_together(pb, incidents, trigger, again=False):
     if again:
         head, text = _again(head, text)
     for a in _doing(pb, again):
-        if a.get("type") == "recheck":
+        if a.get("type") in ("recheck", "rollback"):
             for i in incidents[:10]:
-                _run_action(a, pb, i, _subject(i), head, text)
+                _run_action(a, pb, i, _subject(i), head, text, trigger=trigger)
         else:
-            _run_action(a, pb, incidents[0], subject, head, text, together=incidents)
+            _run_action(a, pb, incidents[0], subject, head, text, together=incidents, trigger=trigger)
     pb.update(fired=(pb["fired"] or 0) + 1, last_fired=C.now())
 
 
 def _doing(pb, again=False):
     """What the playbook does now; the repeat rule itself is no action, and a repeat doesn't recheck."""
-    return [a for a in pb["actions"] or [] if a.get("type") != "repeat" and not (again and a.get("type") == "recheck")]
+    return [a for a in pb["actions"] or [] if a.get("type") != "repeat" and not (again and a.get("type") in ("recheck", "rollback"))]
 
 
 def _again(head, text):
@@ -169,6 +186,8 @@ def remind():
             after = next((a.get("after") for a in pb["actions"] or [] if a.get("type") == "repeat"), None)
             if not after or not _matches(pb, inc["kind"], inc):
                 continue
+            if Duty.plan(inc["owner"], [inc], inc["kind"], now)["hold"]:
+                continue       # quiet hours: the first message is still waiting itself
             sent = sum(1 for n in inc["notes"] or [] if n.get("repeat") == pb.get_id())
             if sent < REPEATS and C.utc(inc["started"]) + dt.timedelta(minutes=after * (sent + 1)) <= now:
                 due.setdefault(pb.get_id(), (pb, []))[1].append((inc, sent + 1))
@@ -189,12 +208,12 @@ def _subject(incident):
     return Incidents.subject_name(incident)
 
 
-def _run_action(a, pb, incident, subject, head, text, test=False, together=None):
+def _run_action(a, pb, incident, subject, head, text, test=False, together=None, trigger=""):
     kind = a.get("type")
     if not test and _recent_actions(pb["owner"]) >= MAX_ACTIONS_PER_HOUR:
         return _log(pb, subject, kind, "", "Skipped: more than %d actions this hour" % MAX_ACTIONS_PER_HOUR, False)
     try:
-        ok, target, result = _do(a, pb, incident, head, text, test, together)
+        ok, target, result = _do(a, pb, incident, head, text, test, together, trigger)
     except Exception as e:  # noqa: BLE001 - one broken action never stops the others
         ok, target, result = False, a.get("url") or a.get("to") or "", "Failed: %s" % str(e)[:140]
     return _log(pb, subject, kind, target, result, ok)
@@ -205,18 +224,23 @@ def run_playbook(pb, incident, trigger, test=False, again=False):
     if again:
         head, text = _again(head, text)
     pb.update(fired=(pb["fired"] or 0) + 1, last_fired=C.now())
-    return [_run_action(a, pb, incident, subject, head, text, test) for a in _doing(pb, again)]
+    return [_run_action(a, pb, incident, subject, head, text, test, trigger=trigger) for a in _doing(pb, again)]
 
 
-def _do(a, pb, incident, head, text, test, together=None):
+def _do(a, pb, incident, head, text, test, together=None, trigger=""):
     owner, kind = pb["owner"], a.get("type")
     demo = bool(pb["is_demo"])
+    if kind in ("email", "rollback") and not demo and not test:
+        wait = Duty.hold_if_quiet(owner, together or [incident], pb, trigger)
+        if wait:
+            return True, "", wait
+    if kind == "rollback":
+        from . import Rollback
+        return (True, "", "Simulated (sample fleet): nobody asked") if demo else (True, "", "Rollback skipped (test run)") if test else Rollback.ask(incident, pb)
     if kind == "email":
-        to = a.get("to") or owner["alert_email"] or owner["email"]
         if demo:
-            return True, to, "Simulated (sample fleet): email not sent"
-        anvil.email.send(to=to, subject="[VitalRPA] " + head[:150], text=text, from_name="VitalRPA robots")
-        return True, to, "Email sent"
+            return True, a.get("to") or owner["alert_email"] or owner["email"], "Simulated (sample fleet): email not sent"
+        return Duty.send(owner, a.get("to"), "[VitalRPA] " + head[:150], text)
     if kind == "webhook":
         url = a.get("url") or ""
         if demo:
@@ -267,7 +291,7 @@ def to_dict(pb, me=None):
             "last_fired": C.iso(pb["last_fired"]), "demo": bool(pb["is_demo"]), "can_edit": C.can_edit(pb, me)}
 
 
-def clean_actions(actions):
+def clean_actions(actions, trigger=None):
     """(actions, error)."""
     out = []
     for a in (actions or [])[:6]:
@@ -286,13 +310,15 @@ def clean_actions(actions):
             if not clean or not clean.startswith("https://"):
                 return None, "Webhooks need a public https:// address."
             out.append({"type": "webhook", "url": clean})
-        elif t == "recheck":
-            out.append({"type": "recheck"})
+        elif t in ("recheck", "rollback"):
+            out.append({"type": t})
         elif t == "repeat" and a.get("after") in REPEAT_AFTER:
             out.append({"type": "repeat", "after": a["after"]})
     kinds = {a["type"] for a in out}
     if not kinds - {"repeat"}:
         return None, "Pick at least one thing for the robot to do."
+    if "rollback" in kinds and trigger not in ("down", "journey", "any", None):
+        return None, "A rollback can follow \u201cA site goes down\u201d or \u201cA journey breaks\u201d."
     if "repeat" in kinds and not kinds & {"email", "webhook"}:
         return None, "A reminder needs an email or a webhook to send."
     return out, None
@@ -329,7 +355,7 @@ def save_playbook(data):
         owner = pb["owner"] if pb is not None else me
         if site is None or site["owner"] != owner:
             return C.fail("Pick one of your own sites.")
-    actions, err = clean_actions(data.get("actions"))
+    actions, err = clean_actions(data.get("actions"), trigger)
     if err:
         return C.fail(err)
     fields: dict = dict(name=name, trigger=trigger, site=site, actions=actions, enabled=data.get("enabled") is not False)

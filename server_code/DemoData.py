@@ -121,8 +121,32 @@ HEARTBEATS = [
     ("Weekly invoice mailer", 10080, 120, 74, "up", 58),
 ]
 
+# name, site, kind, steps (do, what, state, note, page), state, note
+WALKS: list = [
+    ("Buy a bag of coffee", "shop", "journey", [
+        ("open", "/", "ok", "HTTP 200", "/"), ("follow", "Ethiopia Yirgacheffe", "ok", "HTTP 200", "/coffee/ethiopia-yirgacheffe"),
+        ("press", "Add to cart", "ok", "HTTP 200", "/cart"), ("expect", "1 item in your cart", "ok", "", "/cart"),
+        ("press", "Place order", "stopped", "Stopped before ordering", "/checkout")], "stopped", "Everything works up to the order button"),
+    ("Contact form", "www", "form", [
+        ("open", "/contact", "ok", "HTTP 200", "/contact"), ("fill", "Name, Email, Message", "ok", "", "/contact"), ("press", "Send", "ok", "HTTP 200", "/contact")], "arrived", "The message arrived"),
+]
+# name, site, address, look, first byte ms, budget ms, days over budget
+WATCHED = [
+    ("Home page", "shop", "https://shop.northwind-coffee.example/", "same", 210, 800, 0),
+    ("Listings", "realty", "https://pinecrest-realty.example/listings", "changed", 1650, 1200, 3),
+]
+SAMPLE_CHANGE = {"score": 46, "seen": 3, "first": "", "items": [
+    {"what": "The style file listings.css doesn't load any more (HTTP 404)", "weight": 3}, {"what": "Gone: \u201cBook a viewing\u201d", "weight": 2},
+    {"what": "\u201c24 homes for sale\u201d now reads \u201cNo homes found\u201d", "weight": 1}]}
+# site, reason, detail, hours ago, times
+STOPPED = [
+    ("bakery", "recovered", "Timed out after 12 s, then fine again 2 minutes later", 9, 1), ("api", "recovered", "HTTP 503 Service Unavailable, then fine again 2 minutes later", 41, 1),
+    ("www", "robot_line", "The robot's own connection was down", 100, 3), ("bakery", "recovered", "Connection reset, then fine again 3 minutes later", 260, 1),
+    ("shop", "planned", "Weekly updates on Hetzner web-1", 130, 1),
+]
+
 # Tables that hold demo rows (each has an is_demo column). Children before parents.
-DEMO_TABLES = ["status_updates", "maintenance", "reports", "actions_log", "bot_runs", "jserrors", "checks", "daily", "incidents", "playbooks", "status_pages", "heartbeats",
+DEMO_TABLES = ["journey_runs", "journeys", "page_shots", "watched_pages", "stopped_alarms", "deploys", "approvals", "status_updates", "maintenance", "reports", "actions_log", "bot_runs", "jserrors", "checks", "daily", "incidents", "playbooks", "status_pages", "heartbeats",
                "sites"]
 
 
@@ -162,6 +186,56 @@ def ensure_extras():
     page = app_tables.status_pages.get(slug="northwind")
     if owner is not None and page is not None and page["is_demo"] and not C.get_setting("demo_extras_2") and C.claim_setting("demo_extras_2", True, bool):
         _add_page_extras(owner, page, C.now())
+    if owner is not None and not C.get_setting("demo_extras_3") and C.claim_setting("demo_extras_3", True, bool):
+        _add_walks(owner, C.now())
+
+
+def _add_walks(owner, now):
+    """Sample journeys, a form test, watched pages and stopped alarms (2026-12-26). Everything here is made up, like the rest of the fleet."""
+    rnd = random.Random(20261226)
+    try:
+        if len(app_tables.journeys.search(is_demo=True)):
+            return
+        site = {p["key"]: app_tables.sites.get(url=p["url"], is_demo=True) for p in SITES}
+        for name, key, kind, steps, state, note in WALKS:
+            s = site[key]
+            if s is None:
+                continue
+            done = [{"n": i + 1, "do": d, "what": w, "state": st, "note": n, "ms": rnd.randint(140, 520) if st == "ok" else None, "path": path} for i, (d, w, st, n, path) in enumerate(steps)]
+            last = now - dt.timedelta(minutes=14) if kind == "journey" else now - dt.timedelta(days=2, hours=3)
+            every = 60 if kind == "journey" else 10080
+            j = app_tables.journeys.add_row(owner=owner, site=s, name=name, kind=kind, mode="robot", steps=[{"do": d, "what": w} for d, w, *_ in steps] if kind == "journey" else [],
+                                            settings={"path": "/contact"} if kind == "form" else {}, every_min=every, enabled=True, allow_order=False, token=C.token(24, "jr_"), next_run=None,
+                                            last_run=last, last_state=state, last_note=note, last_result={"steps": done, "js": False, "place": ""}, fails=0, created=now - dt.timedelta(days=40), is_demo=True)
+            C.add_rows(app_tables.journey_runs, [dict(journey=j, site=s, owner=owner, at=last - dt.timedelta(minutes=every * k), ok=True, state=state, ms=sum(x["ms"] or 0 for x in done) + rnd.randint(-120, 160),
+                                                      steps=done if not k else [], source="robot", note=note, code=None, token=None, answered=last - dt.timedelta(minutes=every * k - 90) if kind == "form" else None,
+                                                      answered_by="the code, typed by Mara Lindqvist" if kind == "form" else None, is_demo=True) for k in range(12 if kind == "journey" else 4)])
+        for name, key, url, state, ms, budget, over in WATCHED:
+            s = site[key]
+            if s is None:
+                continue
+            hist = [[C.iso(now - dt.timedelta(hours=24 * k + 3)), int((ms if k < over else ms * (.55 if over else 1)) * rnd.uniform(.88, 1.14)), 96 if k >= over or not over else 171, 41 if k >= over or not over else 63]
+                    for k in range(29, -1, -1)]
+            t, kb, n = hist[-1][1], hist[-1][2], hist[-1][3]
+            slow = t > budget
+            app_tables.watched_pages.add_row(
+                owner=owner, site=s, url=url, name=name, every_min=1440, enabled=True, sensitivity="normal", ignore="", baseline=None, baseline_at=now - dt.timedelta(days=9), latest=None,
+                latest_at=now - dt.timedelta(hours=3), state=state, change=SAMPLE_CHANGE if state == "changed" else None, noise={}, budget_ms=budget, budget_kb=150, budget_requests=55,
+                speed_state="over" if slow else "ok", speed={"ttfb": t, "ms": t + 210, "kb": kb, "all": n, "over": ["first byte after %d ms (budget %d)" % (t, budget), "%d KB of HTML (budget 150)" % kb, "%d files asked for (budget 55)" % n]
+                                                             if slow else [], "streak": over}, good=None,
+                cause=["3 new scripts: chat-widget.js, slider.js, slider-touch.js (from cdn.chat.example)", "The HTML grew from 96 to 171 KB"] if slow else None, history=hist, next_run=None, error=None,
+                created=now - dt.timedelta(days=40), is_demo=True)
+        for key, reason, detail, hours, times in STOPPED:
+            at = now - dt.timedelta(hours=hours)
+            app_tables.stopped_alarms.add_row(owner=owner, site=site[key], at=at, last=at, reason=reason, detail=detail, times=times, is_demo=True)
+        r = app_tables.reports.get(token=SAMPLE_REPORT["token"])
+        if r is not None:
+            last = (now.date().replace(day=1) - dt.timedelta(days=1)).strftime("%Y-%m")
+            r.update(brand_name="Lindqvist Web Care", brand_color="#0f766e", contact="Mara Lindqvist, ops@northwind-coffee.example",
+                     work={last: ["Updated the shop and its plugins, with a backup before each update", "Made the product photos smaller", "Added the winter opening hours"]})
+    except AttributeError as e:  # the tables arrive with the Schema Mismatch: try again next time
+        C.set_setting("demo_extras_3", False)
+        print("sample extras wait for the new tables: %r" % (e,))
 
 
 def _add_page_extras(owner, page, now):
@@ -425,6 +499,8 @@ def load():
     _add_report(owner, now)
     _add_page_extras(owner, page, now)
     C.set_setting("demo_extras_2", True)
+    C.set_setting("demo_extras_3", True)
+    _add_walks(owner, now)
     C.set_setting("demo", "loaded")
     C.set_setting("demo_alive", C.iso(now))
     return counts()

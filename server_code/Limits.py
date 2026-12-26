@@ -2,7 +2,8 @@
 
 Free while payments are off: everything below at its highest. With payments on:
   new free accounts    FREE_SITES sites, one status page
-  the Agency pack      MAX_SITES sites (FAST_SITES of them faster than every 15 minutes), MAX_PAGES status pages, own branding
+  the Agency pack      MAX_SITES sites (FAST_SITES of them faster than every 15 minutes), MAX_PAGES status pages, own branding,
+                       MAX_JOURNEYS journeys, MAX_FORMS form tests, MAX_WATCHED watched pages, every client report branded
   accounts from before payments keep 50 sites at any rhythm (was_free)
 """
 from . import common as C
@@ -11,6 +12,10 @@ from . import Lifetime
 MAX_SITES, FREE_SITES = 50, 10
 FAST_SITES, FAST_MIN = 10, 15
 MAX_PAGES, FREE_PAGES = 25, 1
+MAX_JOURNEYS, FREE_JOURNEYS = 25, 2        # journeys walk every hour or slower: they cost server time
+MAX_FORMS, FREE_FORMS = 10, 1              # weekly contact form tests
+MAX_WATCHED, FREE_WATCHED = 50, 5          # pages watched for looks and speed
+MAX_BRANDED, FREE_BRANDED = 40, 1          # client reports with the owner's own name, colour and logo
 
 
 def sites(owner):
@@ -39,6 +44,31 @@ def fast_error(owner, others, interval):
 
 def pages(owner):
     return MAX_PAGES if Lifetime.unlocked(owner) else FREE_PAGES
+
+
+def journeys(owner):
+    return MAX_JOURNEYS if Lifetime.unlocked(owner) else FREE_JOURNEYS
+
+
+def form_tests(owner):
+    return MAX_FORMS if Lifetime.unlocked(owner) else FREE_FORMS
+
+
+def watched(owner):
+    return MAX_WATCHED if Lifetime.unlocked(owner) else FREE_WATCHED
+
+
+def branded(owner):
+    return MAX_BRANDED if Lifetime.unlocked(owner) else FREE_BRANDED
+
+
+def more(what, have, cap):
+    """Why one more doesn't fit, in one sentence. The pack is only mentioned when it would help."""
+    top = {"journeys": MAX_JOURNEYS, "form tests": MAX_FORMS, "watched pages": MAX_WATCHED, "branded reports": MAX_BRANDED}[what]
+    if cap >= top:
+        return "You have %d %s already, the most one account can have." % (have, what)
+    word = what[:-1] if cap == 1 else what
+    return "The free plan has %d %s. The Agency pack takes it to %d for one payment." % (cap, word, top)
 
 
 def summary(user, have):

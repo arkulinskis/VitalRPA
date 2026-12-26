@@ -236,3 +236,7 @@ def in_transaction(f=None, relaxed=False):
 
 batch_update = _Tx()
 batch_delete = _Tx()
+
+
+class TransactionConflict(Exception):
+    pass

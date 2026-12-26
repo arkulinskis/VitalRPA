@@ -6,8 +6,10 @@ Two calls so each stays well under a server-call timeout and drives the robot lo
     checkup_tls(run_id)                  -> the certificate + the domain registration, and the finished card
 Results are kept per run in `checkups` (host, url, at, result) for 2 days (Bots.janitor), so a shared link shows the same
 card without a new visit. A fresh run is refused for a host checked in the last 30 minutes (the cached card comes
-back instead), after 8 fresh runs per browser session in an hour, and after 200 fresh runs per hour for everyone.
-No IP address or account is stored with a check-up.
+back instead), after 8 fresh runs per browser session and 15 per visitor in an hour, after 10 an hour for one domain (so
+nobody can use it to bother a website), and after 200 fresh runs per hour for everyone.
+No IP address or account is stored with a check-up: only a short code made from the address and a secret that changes
+every day, so it can't be turned back, and it goes with the row after 2 days.
 
 SSRF guard: only http(s) on the default ports, only public hostnames (Probe.normalize_url refuses localhost, .local,
 .internal, literal private/loopback/link-local/metadata IPs; Probe.http_check / cert_check refuse names that RESOLVE
@@ -22,11 +24,13 @@ import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import Probe
+from . import PageRead, Probe, Walker
 
 FRESH_MIN = 30            # a run younger than this is served from the table, never repeated
 SESSION_LIMIT = 8         # fresh runs per browser session per hour
 GLOBAL_LIMIT = 200        # fresh runs per hour, everyone together
+VISITOR_LIMIT = 15        # fresh runs per hour for one internet address, whatever the browser session says
+TARGET_LIMIT = 10         # fresh runs per hour for all hosts of one domain
 TLS_WINDOW_MIN = 10       # the second half of a run must follow its first half within this time
 HTTP_TIMEOUT, CERT_TIMEOUT, RDAP_TIMEOUT = 10, 6, 8
 
@@ -68,6 +72,47 @@ def _minutes(row):
 
 def _recent_runs():
     return len(app_tables.checkups.search(at=q.greater_than(C.now() - dt.timedelta(hours=1))))
+
+
+def _visitor():
+    """A code for this visitor that means nothing tomorrow, or None when the address isn't known."""
+    try:
+        ip = anvil.server.context.client.ip
+    except Exception:  # noqa: BLE001 - no address in this kind of call
+        return None
+    if not ip:
+        return None
+    day, kept = C.today().isoformat(), C.get_setting("checkup_salt") or {}
+    if kept.get("day") != day:
+        C.claim_setting("checkup_salt", {"day": day, "salt": C.token(24)}, lambda v: (v or {}).get("day") == day)
+        kept = C.get_setting("checkup_salt") or {}
+    return hashlib.sha256(("%s|%s" % (kept.get("salt"), ip)).encode("utf-8")).hexdigest()[:16]
+
+
+def _too_many(host, visitor):
+    hour = q.greater_than(C.now() - dt.timedelta(hours=1))
+    if visitor and len(app_tables.checkups.search(at=hour, visitor=visitor)) >= VISITOR_LIMIT:
+        return "That's %d fresh check-ups in an hour from your connection, the most for now. Shared links still open." % VISITOR_LIMIT
+    mine = Probe.registrable_domain(host)
+    if sum(1 for r in app_tables.checkups.search(at=hour) if Probe.registrable_domain(r["host"]) == mine) >= TARGET_LIMIT:
+        return "%s was checked a lot in the last hour. The robots leave it alone for a while." % mine
+    return None
+
+
+def _read_page(url):
+    """What the HTML itself shows: its title, whether search engines may list it, how much it asks for, insecure files."""
+    try:
+        r = Walker.Session(None, timeout=8, max_s=12, agent=Probe.UA).open(url)
+    except Walker.Stop:
+        return None
+    if not r["code"] or r["code"] >= 400:
+        return None
+    p = PageRead.read(r["html"], r["url"], ())
+    n = p.requests()
+    insecure = [u for u in list(p.scripts) + list(p.styles) + list(p.images) + list(p.frames) if u.startswith("http://")] if r["url"].startswith("https://") else []
+    robots = (p.robots + " " + (r["headers"].get("x-robots-tag") or "")).lower()
+    return {"title": p.title[:120], "description": bool(p.description), "noindex": "noindex" in robots, "requests": n["all"], "scripts": n.get("scripts", 0), "images": n.get("images", 0),
+            "kb": round(r["bytes"] / 1024.0), "insecure": len(insecure), "js": p.needs_js()}
 
 
 # ----------------------------------------------------------------------------------------------- the report card
@@ -144,6 +189,21 @@ def card(res):
                          (" Your host or CDN can add them without changing the site." if missing else "")))
     elif code is None:
         rows.append(_row("headers", "Security headers", "info", "Not read", "The page didn't answer, so there were no headers to read."))
+    p = res.get("page")
+    if p:
+        if p["noindex"]:
+            rows.append(_row("search", "Search engines", "bad", "Told to stay away (noindex)", "Nobody finds this page on Google. A new website often keeps this switch from when it was built: turn it off."))
+        elif not p["title"]:
+            rows.append(_row("search", "Search engines", "warn", "The page has no title", "Give it a title: that is the blue line people click in search results."))
+        else:
+            rows.append(_row("search", "Search engines", "good" if p["description"] else "warn", "\u201c%s\u201d" % p["title"], "Welcome to list it." if p["description"] else "It has no description. Write one or two sentences for the search results."))
+        if p["insecure"]:
+            rows.append(_row("mixed", "Insecure files", "bad", "%d loaded without https" % p["insecure"], "Browsers block or warn about these. Change their addresses to https."))
+        many = p["requests"] > 100
+        rows.append(_row("weight", "Files asked for", "warn" if many else "good", "%d (%d scripts, %d images)" % (p["requests"], p["scripts"], p["images"]),
+                         ("That is a lot. Old plugins and trackers are the usual reason." if many else "A normal amount.") + " Counted in the HTML, so files that scripts load later are not in it."))
+        if p["js"]:
+            rows.append(_row("js", "Built by JavaScript", "info", "The robot sees an almost empty page", "Fine for visitors. A broken script would leave them with nothing, though, and a status check can't see that."))
     return rows
 
 
@@ -240,9 +300,14 @@ def checkup_http(address, fresh=False):
     if _recent_runs() >= GLOBAL_LIMIT:
         return C.fail("The robots are very busy right now. Try again in a few minutes." +
                       (" Here is the last check-up." if last is not None else ""))
+    visitor = _visitor()
+    busy = _too_many(host, visitor)
+    if busy:
+        return C.fail(busy)
     if C.rate_limited("checkup", SESSION_LIMIT, 3600):
         return C.fail("That's %d fresh check-ups in an hour, the most for now. Shared links still open, and an "
                       "account watches your sites around the clock for free." % SESSION_LIMIT)
+    from . import Monitor
     url = "https://%s/" % host
     if Probe.SIMULATE_ALL:
         h = _simulated_http(url, host)
@@ -258,6 +323,7 @@ def checkup_http(address, fresh=False):
     h["https"] = (h.get("final_url") or url).startswith("https://")
     log = _log_http(url, h)
     row = app_tables.checkups.add_row(host=host, url=url, at=C.now(), result={"http": h, "log": log, "tls": None})
+    Monitor.set_extra(row, visitor=visitor)
     return _reply(row, False)
 
 
@@ -285,6 +351,8 @@ def checkup_tls(run_id):
     t = {"cert": None if cert is None else {"expires": C.iso(cert["expires"]), "issuer": cert["issuer"], "error": cert["error"],
                                              "days": Monitor.days_left(cert["expires"])},
          "domain": {"domain": dom["domain"], "expires": C.iso(dom["expires"]), "error": dom["error"], "days": Monitor.days_left(dom["expires"])}}
+    if h.get("code") and h["code"] < 400 and not Probe.SIMULATE_ALL:
+        res["page"] = _read_page(h.get("final_url") or row["url"])
     res["tls"] = t
     res["log"] = list(res.get("log") or []) + _log_tls(t, https)
     row["result"] = res

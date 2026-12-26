@@ -84,7 +84,9 @@ def row_by_id(table, row_id):
         return None
     try:
         return table.get_by_id(row_id)
-    except Exception:
+    except tables.TransactionConflict:
+        raise   # inside a transaction this must reach Anvil, which runs the whole thing again
+    except Exception:  # noqa: BLE001 - not an id at all
         return None
 
 
@@ -140,6 +142,8 @@ def col(row, name, default=None):
     """A column that was added after launch: `default` until the owner has accepted Anvil's Schema Mismatch."""
     try:
         v = row[name]
+    except tables.TransactionConflict:
+        raise
     except Exception:  # noqa: BLE001 - NoSuchColumnError
         return default
     return default if v is None else v
