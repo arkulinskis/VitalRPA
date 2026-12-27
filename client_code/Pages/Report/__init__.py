@@ -69,7 +69,7 @@ class Report(ReportTemplate):
         n["generated"].textContent = "Made %s UTC" % vr.stamp(p.get("generated"))
 
     def _care(self, p):
-        """Whose report this is, what was caught before it hurt (only what the log proves), and what the owner did."""
+        """Whose report this is, what was caught and put right (only what the log proves), and what the owner did."""
         n, b, c = self.dom_nodes, p.get("brand") or {}, p["caught"]
         n["main"].setAttribute("style", "--rp-c:%s" % b["color"] if b.get("color") else "")
         n["main"].classList.toggle("is-branded", bool(b.get("color")))

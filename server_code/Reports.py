@@ -4,7 +4,7 @@ certificates, domains, header grades, visitors and "what the robots handled". Pr
 Owners manage them on #reports (list_reports / report_for_tag / save_report / rotate_report_link / delete_report).
 Anyone with the link reads #report/<token> (get_report): only the report owner's sites with that tag (or the
 chosen site ids), never notes, emails, beacon keys or another owner's sites. A new link kills the old one.
-Own name, colour, logo and contact on the page: one report free, all of them with the pack (Limits.branded). "Caught before it hurt"
+Own name, colour, logo and contact on the page: one report free, all of them with the pack (Limits.branded). "Caught and put right"
 only holds what a finished incident proves (caught()). "What we did" is typed by the owner, month by month.
 The sample fleet has one report, token "sample" (DemoData.SAMPLE_REPORT).
 """
@@ -120,7 +120,7 @@ def _renewed_early(i):
 
 
 def caught(sites, lo, hi):
-    """"Caught before it hurt": certificates and domains renewed in time after a warning, broken journeys, lost messages and changed pages that were
+    """"Caught and put right": certificates and domains renewed in time after a warning, broken journeys, lost messages and changed pages that were
     found and are fine again, approved rollbacks. Plus counts: false alarms stopped, journeys walked, form tests that arrived."""
     out, stopped, walks, walks_ok, sent, arrived = [], 0, 0, 0, 0, 0
     inside = q.all_of(q.greater_than_or_equal_to(lo), q.less_than(hi))

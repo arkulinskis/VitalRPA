@@ -1206,8 +1206,8 @@ anvil-dropzone { display: contents; }
 
 .jy-duty { align-items: start; } .ui .jy-duty h2 { font-size: 1.25rem; margin-top: 0; } .jy-look + .ui-hint { margin-top: 8px; } .ui .jy-duty h3 { margin-top: 26px; }
 .jy-line { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--c-line); padding: 9px 0; } .jy-line > div:first-child { flex: 1; min-width: 0; } .jy-line small { display: block; color: var(--c-muted); font-size: .86rem; overflow-wrap: anywhere; }
-.jy-hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; align-items: end; background: var(--c-surface-2); border-radius: var(--radius-sm); padding: 14px; }
-.jy input[type="datetime-local"] { width: 100%; min-height: 40px; }
+.jy-hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 12px; align-items: end; background: var(--c-surface-2); border-radius: var(--radius-sm); padding: 14px; }
+.jy input[type="datetime-local"] { width: 100%; min-height: 40px; min-width: 0; } .jy-hand .anvil-role-btn { margin: 0; }
 .jy-one { padding: 24px 0; } .ui .jy-lead { font-size: 1.1rem; max-width: 56ch; }
 .jy-turns { list-style: none; margin: 0; padding: 0; } .jy-turns li { padding: 6px 0; border-top: 1px solid var(--c-line); font-size: .93rem; } .jy-turns time { font-family: var(--font-mono); color: var(--c-muted); }
 .jy-turns:empty { display: none; }
@@ -1237,7 +1237,7 @@ anvil-dropzone { display: contents; }
 }
 
 @media print {
-  :root { --c-bg: #fff; --c-surface: #fff; --c-surface-2: #f4f6f8; --c-ink: #111; --c-muted: #444; --c-line: #ccc; color-scheme: light; }
+  :root:root:root { --c-bg: #fff; --c-surface: #fff; --c-surface-2: #f4f6f8; --c-ink: #111; --c-muted: #444; --c-faint: #555; --c-line: #ccc; --c-good: #0b6b33; --c-good-soft: #e6f5ec; --c-warn: #855300; --c-warn-soft: #fff3dc; --c-bad: #b3202c; --c-bad-soft: #fdeaec; --c-brand: #0a4fc4; color-scheme: light; }   /* also from dark mode */
   html, body { background: #fff !important; color: #111 !important; }
   .ui-header, .ui-footer, .ui-tabbar, .rp-noprint, .ui-menu, .vr-tip, [data-notify="container"], .anvil-notification { display: none !important; }
   .ui-main { padding: 0 !important; }

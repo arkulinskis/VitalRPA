@@ -78,7 +78,7 @@ sign-up, feedback, Privacy & Terms.
   looks at the site. No server passwords.
 - **False alarm guard** (Incidents page): what was checked twice and not passed on, with the reason. There is no second robot location.
 - **Client reports** (`#reports`, account menu): one private link per client tag (Copy, Edit, New link, Turn off), with the owner's name, colour,
-  logo and contact, what they did that month, and "Caught before it hurt" (only what the log proves).
+  logo and contact, what they did that month, and "Caught and put right" (only what the log proves).
   In the Console, choosing a tag chip shows "Client report for #tag" (two clicks to a copyable link).
 - **Renewals** (`#renewals`, account menu and the Console's Certificates tile): every certificate and domain sorted by
   days left (this week / 30 / 90 days / later / no data) with Inspect now, and a private calendar feed

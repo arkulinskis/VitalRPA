@@ -172,6 +172,7 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 - `Rollback._decide` reads the approval again inside the transaction: two taps at once make one call. Keep it that way.
 - Free amounts are in `Limits.FREE` / `MAX` and in the texts of `lifetime_config.py`: change both.
 - UI classes of this round start with `jy-`. Two sites tabs (`SiteTabs/Journeys`, `Pages`) stop their timers in `hide`.
+- Printing: the light colours in `@media print` need `:root:root:root`, or a report printed from dark mode has pale text on white.
 - To click through journeys locally the guard has to be off inside your own test container only, never in the source.
 
 ## Gotchas

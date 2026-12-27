@@ -69,7 +69,8 @@ class ReportCard(ReportCardTemplate):
     def _edit(self, on, focus=True):
         self.editor.visible = on
         self.save_button.visible = on
-        self.edit_button.visible = not on
+        for b in (self.edit_button, self.copy_button, self.mail_button, self.rotate_button, self.delete_button):      # editing: Save is the one thing to press
+            b.visible = not on
         if on and focus:
             self.title_box.focus()
 
