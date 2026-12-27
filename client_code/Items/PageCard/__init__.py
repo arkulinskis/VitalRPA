@@ -30,7 +30,7 @@ class PageCard(PageCardTemplate):
         self._speed(p)
         causes = p["cause"] if p["speed_state"] in ("over", "maybe") else []
         n["why_box"].hidden = not causes
-        n["why"].textContent = "; ".join(causes)
+        n["why"].textContent = ". ".join(causes)
         n["js"].hidden = not p["js"]
         pics = p["pictures"]
         self.pics_part.visible = bool(pics)

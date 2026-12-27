@@ -1403,7 +1403,7 @@ article.up header { display: flex; gap: 8px 10px; align-items: center; flex-wrap
 .in-card, .bt-pb, .bt-hb, .bt-robot { border: 0; border-top: 1px solid var(--c-line); border-radius: 0; background: none; padding: 16px 0; }
 .in-card.critical { border-top: 2px solid var(--c-bad); }
 .in-card.resolved { border-top: 1px solid var(--c-line); }
-.bt-pb.off { background: none; opacity: .75; }
+.bt-pb.off { background: none; }
 .bt-robot { height: auto; }
 .bt-robot footer { border-top: 0; padding-top: 0; }
 .bt-log { border-width: 1px 0 0; border-radius: 0; background: none; }
