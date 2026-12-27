@@ -61,7 +61,24 @@ sign-up, feedback, Privacy & Terms.
 - **Status pages** (`#statuspage[/<id>]`): one per client: address, title, intro, the sites of a tag or picked ones, public or private; written
   updates (investigating, cause found, watching the fix, resolved, notice), an RSS feed (`/_/api/status.rss?p=<slug>`) and a live badge
   (`/_/api/badge.svg?p=<slug>`). "Tell the client" on an incident opens the page with a first message to edit; nothing is published by itself.
-- **Client reports** (`#reports`, account menu): one private link per client tag (Copy, Rename, New link, Turn off).
+- **Journeys** (site page, Journeys tab): open, follow, fill in, press, expect, must not show. First the owner shows the site is theirs (a
+  file, a meta tag or the beacon's snippet). The robot walks over HTTP with cookies and hidden fields, says in its name that it's a robot, stops
+  before ordering or paying, never sends a form with card fields, and says when a page needs JavaScript. For those pages it writes a Playwright
+  script for the customer's own GitHub Actions or server, which reports each step to `/_/api/hb?t=jr_...`.
+- **Contact form test:** once a week one message with a code. "Sent" is all the robot knows; "Arrived" is only written when somebody types the
+  code or opens the link in the message.
+- **Watched pages** (Pages tab): text, structure, images and style files compared with how the page should look, parts that always change left
+  out by themselves; pictures from the customer's browser script are compared separately. A speed budget per page (first byte, KB of HTML, files
+  asked for, all measured from our server) with the likely cause.
+- **Quiet hours and on call** (`#oncall`, from Robots and Profile): time zone with daylight saving, weekends, which sites may still wake somebody,
+  hand-overs with dates. A colleague gets a link, types their own address and confirms it with a code (`#duty/<token>`), and can stop any time.
+  Nobody on call, or their mail fails = the owner.
+- **Deploys and rollback** (site Settings): a deploy script reports each version; a playbook can ask for a rollback; the person on call gets a
+  link that works once, for one hour (`#approve/<token>`); after a yes the robot calls the customer's own https address, signed, once, and
+  looks at the site. No server passwords.
+- **False alarm guard** (Incidents page): what was checked twice and not passed on, with the reason. There is no second robot location.
+- **Client reports** (`#reports`, account menu): one private link per client tag (Copy, Edit, New link, Turn off), with the owner's name, colour,
+  logo and contact, what they did that month, and "Caught before it hurt" (only what the log proves).
   In the Console, choosing a tag chip shows "Client report for #tag" (two clicks to a copyable link).
 - **Renewals** (`#renewals`, account menu and the Console's Certificates tile): every certificate and domain sorted by
   days left (this week / 30 / 90 days / later / no data) with Inspect now, and a private calendar feed
@@ -82,7 +99,7 @@ sign-up, feedback, Privacy & Terms.
 ## The robots (Anvil Scheduled Tasks)
 
 `SCHEDULED_TASKS` in `tools/sync_to_anvil.py` writes them into anvil.yaml:
-- `bot_tick` every 5 minutes: uptime sweep (sites whose `next_check` is due), heartbeat watchdog, silence detector.
+- `bot_tick` every 5 minutes: uptime sweep (sites whose `next_check` is due), heartbeat watchdog, silence detector, journeys, watched pages, messages held during quiet hours.
 - `bot_daily` at 06:00 UTC: certificate + domain inspector, janitor (checks > 30 days, fingerprints and check-ups > 2 days), digest.
 
 Rules: a failed check is retried after 2 minutes (status `retrying`); the Nth failure in a row (Alert after, default 2)
@@ -97,7 +114,7 @@ while down, checks every 5 minutes; 3 slow checks in a row = `slow` incident; ce
 `/_/api/b` (Beacon.py) receives `sendBeacon` pings: `k` site key, `t` v (view) or e (error), `p` path, `r` referrer
 host, `w` width, `l` load ms, `f` TTFB ms, `m`/`s` error message/source. Bots are ignored by user agent. Unique visitors
 = sha256(daily secret + IP + user agent), stored 2 days in `visits`; everything else is added to the site's `daily` row.
-Heartbeats ping `/_/api/hb?t=<token>`.
+Heartbeats ping `/_/api/hb?t=<token>`; the same address takes journey reports (`jr_`) and deploys (`dp_`, with `&v=<version>`).
 
 ## Setting it up in Anvil (once)
 

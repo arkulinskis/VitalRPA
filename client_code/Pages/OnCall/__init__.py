@@ -49,7 +49,7 @@ class OnCall(OnCallTemplate):
         n["starts"].value, n["ends"].value = window.VR.toLocal(None), ""
         self.no_shifts.visible = not d["shifts"]
         quiet = "Quiet now, until %s." % window.VR.localTime(d["quiet_until"]) if d["quiet_until"] else "Quiet hours are set, and it isn't quiet now." if r["on"] else "No quiet hours: every alert goes out at once."
-        n["now"].textContent = "%s %s has the phone.%s" % (quiet, d["now"] or "You", " %s waiting for the end." % state.plural(d["waiting"], "message is", "messages are") if d["waiting"] else "")
+        n["now"].textContent = "%s %s the phone.%s" % (quiet, d["now"] + " has" if d["now"] else "You have", " %s waiting for the end." % state.plural(d["waiting"], "message is", "messages are") if d["waiting"] else "")
         n["me"].textContent = d["me"]
         self.shift_part.visible = bool(d["people"])
         for box, label in ((self.from_box, "From"), (self.to_box, "To"), (self.tz_box, "Time zone"), (self.scope_box, "Who may wake you"), (self.escalate_box, "Any other site that stays down"), (self.who_box, "Who"),

@@ -164,7 +164,8 @@ def look_at_form(site_id, path):
         return C.fail("First show that this site is yours: the test sends a message to it.")
     if C.rate_limited("look_at_form", 30, 3600):
         return C.fail("That's a lot of looks in one hour. Try again a bit later.")
-    r = _bounded(lambda: Walker.read_form(Proof.home_of(s), C.text(path, 200) or "/", Proof.allowed_hosts(s["owner"])), 30)
+    home, where, hosts = Proof.home_of(s), C.text(path, 200) or "/", Proof.allowed_hosts(s["owner"])      # rows are read here: a thread has no session
+    r = _bounded(lambda: Walker.read_form(home, where, hosts), 30)
     if r is None:
         return C.fail("The page took too long to answer.")
     return C.ok(fields=r["fields"], js=r["js"]) if r["ok"] else C.fail(r["note"])

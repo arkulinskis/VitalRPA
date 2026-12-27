@@ -1154,7 +1154,6 @@ anvil-dropzone { display: contents; }
 /* ---------------------------------------------------------------- journeys, watched pages, on call, rollback (jy-) */
 .jy-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px 28px; flex-wrap: wrap; margin-bottom: 8px; }
 .ui .jy-head p { max-width: 60ch; margin: 0; flex: 1 1 320px; }
-.jy-list > div > * + *, .jy-list > * + * { margin-top: 0; }
 .jy-card { border-top: 1px solid var(--c-line); padding: 18px 0 20px; min-width: 0; }
 .ui .jy-card h3 { margin: 0; font-size: 1.1rem; display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; }
 .ui .jy-card header p { margin: 4px 0 0; overflow-wrap: anywhere; }
@@ -1184,6 +1183,7 @@ anvil-dropzone { display: contents; }
 .jy .anvil-role-msg-error { margin-top: 12px; max-width: 720px; }
 
 .jy-row { display: grid; grid-template-columns: 22px 168px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 5px 0; }
+.jy-row select, .jy-row input, .jy-row textarea { margin: 0 !important; }
 .jy-n { font: 500 .84rem/40px var(--font-mono); color: var(--c-muted); }
 .jy-row-b { display: flex; }
 .jy-look { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; } .jy-look .ui-field { flex: 1 1 240px; }
@@ -1204,7 +1204,7 @@ anvil-dropzone { display: contents; }
 .jy-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; } .jy-two figure { margin: 0; min-width: 0; } .jy-two figcaption { font-size: .86rem; color: var(--c-muted); margin-bottom: 6px; }
 .jy-two figure > div { position: relative; border: 1px solid var(--c-line); } .jy-two img { display: block; width: 100%; } .jy-marks i { position: absolute; background: rgba(207, 35, 48, .34); }
 
-.jy-duty { align-items: start; } .ui .jy-duty h2 { font-size: 1.25rem; } .ui .jy-duty h3 { margin-top: 26px; }
+.jy-duty { align-items: start; } .ui .jy-duty h2 { font-size: 1.25rem; margin-top: 0; } .jy-look + .ui-hint { margin-top: 8px; } .ui .jy-duty h3 { margin-top: 26px; }
 .jy-line { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--c-line); padding: 9px 0; } .jy-line > div:first-child { flex: 1; min-width: 0; } .jy-line small { display: block; color: var(--c-muted); font-size: .86rem; overflow-wrap: anywhere; }
 .jy-hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; align-items: end; background: var(--c-surface-2); border-radius: var(--radius-sm); padding: 14px; }
 .jy input[type="datetime-local"] { width: 100%; min-height: 40px; }
@@ -1226,7 +1226,7 @@ anvil-dropzone { display: contents; }
 .jy-filled .ui-row { margin-top: 20px; }
 .rl-look { align-items: center; } .rl-color { display: flex; gap: 8px; align-items: center; } .rl-color input { width: 44px; height: 34px; padding: 2px; border: 1px solid var(--c-line); border-radius: var(--radius-sm); background: var(--c-surface); }
 .rl-work { grid-column: 1 / -1; } .rl-work > * + * { margin-top: 6px; }
-.rp-brand img { max-height: 44px; width: auto; height: auto; max-width: 180px; } .is-branded .rp-top { border-bottom: 3px solid var(--rp-c); }
+.rp-brand img { max-height: 44px; width: auto; height: auto; max-width: 180px; } .is-branded .rp-top { border-bottom: 3px solid var(--rp-c); } .is-branded .rp-brand { font: 600 1.05rem/1.2 var(--font-body, inherit); text-transform: none; letter-spacing: 0; color: var(--c-ink); }
 .rp-list ul { list-style: none; margin: 0; padding: 0; } .rp-list li { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--c-line); break-inside: avoid; } .rp-list time { flex: 0 0 60px; color: var(--c-muted); font-size: .8rem; line-height: 1.9; }
 .rp-list time:empty { display: none; }
 .ui .rp-contact { margin: 18px 0 0; }

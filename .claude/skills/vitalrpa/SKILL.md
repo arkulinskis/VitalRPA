@@ -152,6 +152,28 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
   The landing must never claim a second location or screenshots again (neither exists; the recheck runs on the same
   Anvil server, "on a fresh connection").
 
+## Round 2 (2026-12-26): journeys, watched pages, on call, rollback
+
+| Module | What |
+|---|---|
+| `Proof` | "this site is mine": file, meta tag or beacon snippet; looked at again every 7 days. Needed before anything that sends data |
+| `Walker` | walks steps over HTTP (cookies, hidden fields); `STRONG` / `WEAK` = words that order or pay, in every language we know; stops there |
+| `Journeys` | journeys and the weekly form test, runs, incidents, `report()` for the browser script |
+| `RunnerKit` | writes the Playwright script and the GitHub workflow. The secret is never inside them |
+| `PageRead`, `PageWatch` | reading a page into parts, comparing, noise, speed budgets, pictures from the script |
+| `Guard` | the alarms that were stopped, with the reason |
+| `Duty` | quiet hours, on call, hand-overs, held messages |
+| `Rollback` | deploys, the approval link (once, one hour), the signed call |
+
+- **Every fetch goes through Probe or Walker** (private addresses refused, also after redirects). Never `urllib` on a customer's address directly.
+- **No database rows inside threads.** Read what you need first and pass plain values: in Anvil a thread has no session ("Call from invalid
+  context"). The mock can't show this, only the App Server.
+- A form test is `waiting` until a person answers; never write `arrived` without the code or the link.
+- `Rollback._decide` reads the approval again inside the transaction: two taps at once make one call. Keep it that way.
+- Free amounts are in `Limits.FREE` / `MAX` and in the texts of `lifetime_config.py`: change both.
+- UI classes of this round start with `jy-`. Two sites tabs (`SiteTabs/Journeys`, `Pages`) stop their timers in `hide`.
+- To click through journeys locally the guard has to be off inside your own test container only, never in the source.
+
 ## Gotchas
 
 - The local App Server (1.18) lags hosted Anvil: no `HtmlComponent.attrs` (use state.set_attr), `Notification(role=)`

@@ -18,6 +18,8 @@ class JourneyCard(JourneyCardTemplate):
         super().__init__(**properties)
         j, n = self.item, self.dom_nodes
         cls, label = STATES.get(j["state"], ("", j["state"]))
+        if j["kind"] == "form" and j["state"] == "new":
+            label = "Nothing sent yet"
         if j["mode"] == "browser" and j["state"] == "new":
             label = "Waiting for the first report"
         n["name"].textContent = j["name"]
@@ -29,7 +31,8 @@ class JourneyCard(JourneyCardTemplate):
         if j.get("last_run"):
             meta.append("last " + state.ago(j["last_run"]))
         n["meta"].textContent = ", ".join(meta)
-        n["note"].textContent = (j["note"] + ".") if j["note"] and j["note"][-1:] not in ".!?" else j["note"]
+        told = any(st.get("note") == j["note"] and st["state"] != "ok" for st in j["last_steps"])       # the step says it already
+        n["note"].textContent = "" if told else (j["note"] + ".") if j["note"] and j["note"][-1:] not in ".!?" else j["note"]
         self._steps(j["last_steps"])
         self._runs(j["runs"])
         busy, can = bool(j.get("_busy")), j["can_edit"]

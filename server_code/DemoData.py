@@ -98,7 +98,7 @@ INCIDENTS = [
 ]
 
 SAMPLE_REPORT: dict = dict(token="sample", tag="northwind", title="Northwind Coffee: website care",
-                     note="Questions about this report? Write to Mara at ops@northwind-coffee.example.")
+                     note="Next month: the shop moves to a newer PHP version, on a quiet Sunday morning.")
 
 # name, trigger, site key or None, actions, enabled, fired
 PLAYBOOKS = [

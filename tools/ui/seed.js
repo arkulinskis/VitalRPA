@@ -52,9 +52,10 @@
     button('Plan it').click();
     await until(() => $('.wk-row'), 'planned work', 60000);
     // the sample shop shows walked journeys and watched pages; an own site shows the "this is mine" part
-    await go('#home', () => $$('a.cn-row').length > 3);
-    const rows = $$('a.cn-row');
-    const own = rows.find((a) => /Maple Bakery/.test(a.textContent)).getAttribute('href'), at = (re) => rows.find((a) => re.test(a.textContent)).getAttribute('href');
+    const row = (re) => $$('a.cn-row').find((a) => re.test(a.textContent)), at = (re) => row(re).getAttribute('href');
+    await go('#home', () => row(/Maple Bakery/));
+    const own = at(/Maple Bakery/);
+    await go('#home/sample', () => row(/Pinecrest/));
     Object.assign(window.SEED, { own: own + '/journeys', set: own + '/settings', sample: at(/Northwind Coffee shop/) + '/journeys', look: at(/Pinecrest/i) + '/pages' });
     await go('#oncall', () => $('.jy-look'));
     type($('.jy-look input[type=text]'), 'Noor'); button('Add').click();
