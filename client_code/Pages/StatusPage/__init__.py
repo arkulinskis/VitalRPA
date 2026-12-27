@@ -43,8 +43,9 @@ class StatusPage(StatusPageTemplate):
     # ---- the editor
     def _edit(self, args=()):
         d, p = self.d, self.page
-        v: dict = p or {"slug": d["suggest"]["slug"] if not d["pages"] else "", "title": d["suggest"]["title"] if not d["pages"] else "", "intro": "", "tag": "",
+        v_: dict = p or {"slug": d["suggest"]["slug"] if not d["pages"] else "", "title": d["suggest"]["title"] if not d["pages"] else "", "intro": "", "tag": "",
                         "site_ids": [s["id"] for s in d["sites"]] if not d["pages"] else [], "public": False, "hide_brand": False}
+        v = v_
         self.title.text = p["title"] if p else "New status page"
         self.dom_nodes["lead"].textContent = "" if p else "Pick the sites, save, and share the link."
         if p:

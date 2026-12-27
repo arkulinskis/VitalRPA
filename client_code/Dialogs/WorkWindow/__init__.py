@@ -19,7 +19,8 @@ class WorkWindow(WorkWindowTemplate):
     def __init__(self, d, w=None, site_id=None, **properties):
         super().__init__(**properties)
         self.w = w
-        v: dict = w or {"title": "", "starts": None, "minutes": 60, "repeat": "", "tag": "", "site_ids": [site_id] if site_id else [], "public": True, "note": "", "all": False}
+        v_: dict = w or {"title": "", "starts": None, "minutes": 60, "repeat": "", "tag": "", "site_ids": [site_id] if site_id else [], "public": True, "note": "", "all": False}
+        v = v_
         if w:
             self.heading.text, self.save_button.text = "Change planned work", "Save"
         self.title_box.text, self.note_box.text = v["title"], v["note"]
