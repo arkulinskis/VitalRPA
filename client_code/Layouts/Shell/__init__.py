@@ -37,7 +37,7 @@ class Shell(ShellTemplate):
         self.guest_actions.visible = not me and page != "auth"
         self.tabbar.visible = bool(me)
         self.menu.visible = False
-        state.set_attr(self.brand, "href", "#home" if me else "#landing")
+        state.set_attr(self.brand, "href", "#landing")  # signed in too: the icon always opens the landing page
         self.show_counts()
         self.tab_profile.classes["on"] = page == "profile"
         if me:
